@@ -116,7 +116,7 @@ function createEntry(page, resultCard, recognition) {
 async function deleteEntry(page, resultCard, recognition) {
   const agreed = await askToConfirm(
     `Delete this ${recognition.type}?`,
-    "It goes for good, with anything you said of it, and your statistics and collection no longer count it.",
+    "It goes for good, with anything you said of it, and your statistics and collection no longer count it. You may also lose a level or badges it counted towards.",
   );
 
   if (!agreed) {
@@ -159,7 +159,7 @@ function initClearButton(page, resultCard) {
   page.clearHistory.addEventListener("click", async () => {
     const agreed = await askToConfirm(
       "Clear your whole history?",
-      "Your recognitions leave this list and the search, but your statistics and collection still count them. To remove one for good, delete it instead.",
+      "Your recognitions leave this list and the search, but your statistics, collection and achievements still count them. To remove one for good, delete it instead.",
     );
 
     if (!agreed) {

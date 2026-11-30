@@ -10,11 +10,11 @@ const ACHIEVEMENTS_PATH = "/api/achievements";
  *
  * @param timeZone the IANA time zone the days in a row are counted in.
  * @returns `{ foundCount, knownCount, level, nextLevel, levels, badges }`,
- *   where each level is `{ number, name, animalsNeeded, isReached,
- *   dateReached }`, `nextLevel` is null at the last, and each of the badges,
- *   in the order they are shown, is `{ id, name, description, goal, progress,
- *   isEarned, dateEarned }`. The names and descriptions are written to be
- *   shown as they stand.
+ *   where each level is `{ number, name, animalsNeeded, isReached }`,
+ *   `nextLevel` is null at the last, and each of the badges, in the order they
+ *   are shown, is `{ id, name, description, goal, progress, isEarned,
+ *   dateEarned }`. The names and descriptions are written to be shown as they
+ *   stand.
  * @throws {ApiError} with status 400 when the backend knows no such time zone.
  */
 export function getAchievements(timeZone) {
@@ -23,7 +23,8 @@ export function getAchievements(timeZone) {
 
 /**
  * What one of the signed-in user's recognitions earned them, as it stands
- * now: what they have with it that they would not have without it.
+ * now: the level and the badges it was the one to reach, however many others
+ * counted towards them.
  *
  * @param timeZone as for `getAchievements`.
  * @returns `{ newLevel, newBadges }`, where `newLevel` is a level as

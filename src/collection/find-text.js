@@ -3,7 +3,8 @@ import { formatCount } from "../shared/format.js";
 
 /**
  * What one recognition did for the user's collection, in a sentence, such as
- * "Your first badger! That makes 24 of 90 in your collection."
+ * "Your first badger! Your collection now has 24 of 90 animals." The count is
+ * today's, so it is worded to hold for an old recognition as well.
  *
  * @param find as `getCollectionFind` gives it.
  * @param canConfirm whether the user can say the model was right, which only
@@ -14,7 +15,7 @@ import { formatCount } from "../shared/format.js";
 export function describeFind({ status, animalName, foundCount, knownCount }, { canConfirm }) {
   switch (status) {
     case FIND_STATUS.FIRST_FIND:
-      return `Your first ${animalName}! That makes ${formatCount(foundCount)} of ${formatCount(knownCount)} in your collection.`;
+      return `Your first ${animalName}! Your collection now has ${formatCount(foundCount)} of ${formatCount(knownCount)} animals.`;
     case FIND_STATUS.ALREADY_FOUND:
       return `Already in your collection: ${animalName}.`;
     case FIND_STATUS.UNCONFIRMED: {

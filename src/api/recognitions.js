@@ -68,7 +68,7 @@ export function clearHistory() {
 /**
  * Deletes one of the signed-in user's recognitions for good, image or video.
  * Unlike clearing the history, its file and any feedback on it go too, and
- * the statistics and the collection no longer count it.
+ * the statistics, the collection and the achievements no longer count it.
  */
 export function deleteRecognition(recognitionId) {
   return apiFetch(`${RECOGNITION_PATH}/${encodeURIComponent(recognitionId)}`, { method: "DELETE" });
