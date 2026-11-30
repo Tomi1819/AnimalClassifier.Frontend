@@ -14,7 +14,6 @@ const level = (number, name, animalsNeeded, isReached = false) => ({
   name,
   animalsNeeded,
   isReached,
-  dateReached: null,
 });
 
 const levels = [
