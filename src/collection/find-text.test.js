@@ -7,7 +7,7 @@ const find = (status, animalName = "badger") => ({ status, animalName, foundCoun
 describe("describeFind", () => {
   it("celebrates the first find, with how far the collection is", () => {
     expect(describeFind(find(FIND_STATUS.FIRST_FIND), { canConfirm: true })).toBe(
-      "Your first badger! That makes 24 of 90 in your collection.",
+      "Your first badger! Your collection now has 24 of 90 animals.",
     );
   });
 
