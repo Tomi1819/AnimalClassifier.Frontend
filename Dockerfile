@@ -15,7 +15,7 @@ COPY . .
 RUN VITE_API_BASE_URL= npm run build
 
 
-FROM caddy:2.11.7-alpine
+FROM caddy:2.11.9-alpine
 
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /src/dist /srv
