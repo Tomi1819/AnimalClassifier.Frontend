@@ -1,7 +1,7 @@
 # The website, built with Node and served by Caddy, which also passes the API's
 # requests on, so that the browser sees one address and CORS never applies.
 
-FROM node:24.22.2-slim AS build
+FROM node:24.23.0-slim AS build
 WORKDIR /src
 
 # The package files alone first, so that packages are installed again only when
