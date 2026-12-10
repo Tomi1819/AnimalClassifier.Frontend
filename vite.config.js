@@ -35,7 +35,6 @@ export default defineConfig({
     // never applies CORS to them.
     proxy: {
       "/api": proxyToBackend,
-      "/uploads": proxyToBackend,
     },
   },
 });

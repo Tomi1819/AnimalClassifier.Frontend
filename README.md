@@ -49,7 +49,7 @@ on every pull request, and on main after each merge
 
 ## 🔌 Backend Connection
 
-In development, Vite proxies `/api` and `/uploads` to the backend (see `vite.config.js`). Requests therefore stay same-origin, so **CORS does not apply and the self-signed development certificate is accepted automatically**.
+In development, Vite proxies `/api` to the backend (see `vite.config.js`). Requests therefore stay same-origin, so **CORS does not apply and the self-signed development certificate is accepted automatically**.
 
 If the backend runs on a different port, change `BACKEND_URL` in `vite.config.js`.
 
