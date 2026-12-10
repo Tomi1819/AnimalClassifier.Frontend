@@ -5,11 +5,11 @@ import { formatDate } from "./format.js";
 import { svgIcon } from "./icons.js";
 
 /**
- * A recognition built from an entry in a user's history, as the dashboard and
- * the admin page render it. The per-animal breakdown of a video is not stored,
- * so it carries everything except that.
+ * A recognition as the backend answers one, an upload's or a history entry,
+ * in the shape the dashboard and the admin page render. Only a video's upload
+ * carries `topAnimals`, as the backend does not keep them.
  */
-export function fromHistoryItem(item) {
+export function fromRecognition(item) {
   return {
     id: item.id,
     type: item.isVideo ? "video" : "image",
@@ -18,6 +18,7 @@ export function fromHistoryItem(item) {
     date: item.dateRecognized,
     score: item.predictionScore,
     framesProcessed: item.framesProcessed,
+    topAnimals: item.topAnimals,
     feedback: item.feedback,
   };
 }
@@ -61,7 +62,7 @@ export function createHistoryCard(recognition, { onSelect, onDelete } = {}) {
   if (isVideo && topAnimals?.length > 1) {
     const extra = document.createElement("p");
     extra.className = "history-card__extra";
-    extra.textContent = topAnimals.map((entry) => entry.animal).join(", ");
+    extra.textContent = topAnimals.map((entry) => entry.animalName).join(", ");
     body.append(extra);
   }
 

@@ -13,7 +13,7 @@ import { askToConfirm } from "../shared/confirm.js";
 import { createGhostButton } from "../shared/dom.js";
 import { showError, showSuccess } from "../shared/feedback.js";
 import { formatDate } from "../shared/format.js";
-import { createHistoryCard, fromHistoryItem } from "../shared/history.js";
+import { createHistoryCard, fromRecognition } from "../shared/history.js";
 import { initPage, PAGE_ACCESS } from "../shared/page.js";
 import { renderPager } from "../shared/pager.js";
 
@@ -178,7 +178,7 @@ async function showHistory(page, user, pageNumber) {
 
     page.historyTitle.textContent = `History of ${user.email}`;
     page.historyList.replaceChildren(
-      ...result.items.map((item) => createHistoryCard(fromHistoryItem(item))),
+      ...result.items.map((item) => createHistoryCard(fromRecognition(item))),
     );
     page.historyEmpty.hidden = result.totalCount > 0;
     page.historyPager.hidden = result.totalCount <= result.pageSize;

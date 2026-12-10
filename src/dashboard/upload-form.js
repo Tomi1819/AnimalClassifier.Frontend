@@ -1,4 +1,3 @@
-import { resolveUrl } from "../api/client.js";
 import {
   MAX_UPLOAD_BYTES,
   MAX_UPLOAD_MEGABYTES,
@@ -7,6 +6,7 @@ import {
 } from "../api/recognitions.js";
 import { hideMessage, showError, showProgress, showSuccess } from "../shared/feedback.js";
 import { formatFileSize } from "../shared/format.js";
+import { fromRecognition } from "../shared/history.js";
 
 const TOO_LARGE_MESSAGE = `That file is larger than ${MAX_UPLOAD_MEGABYTES} MB.`;
 
@@ -30,7 +30,6 @@ const IMAGE_UPLOAD = {
   wrongType: "That file is not a JPG, PNG, WebP or GIF image.",
   progress: "Uploading image...",
   success: "Image upload successful!",
-  toRecognition: toImageRecognition,
 };
 
 const VIDEO_UPLOAD = {
@@ -48,7 +47,6 @@ const VIDEO_UPLOAD = {
   wrongType: "That file is not an MP4, MOV or AVI video.",
   progress: "Uploading video...",
   success: "Video upload successful!",
-  toRecognition: toVideoRecognition,
 };
 
 /**
@@ -276,7 +274,7 @@ function initSubmit(config, elements, status, onRecognised) {
 
     try {
       const result = await config.upload(file);
-      onRecognised(config.toRecognition(result));
+      onRecognised(fromRecognition(result));
       showSuccess(status, config.success);
     } catch (error) {
       console.error("The upload failed:", error);
@@ -287,37 +285,4 @@ function initSubmit(config, elements, status, onRecognised) {
       button.disabled = false;
     }
   });
-}
-
-/* -------------------------------------------------------------------------
-   Recognitions
-
-   An upload's answer, in the shape a stored history entry is read into, so
-   the page renders both the same way.
-   ------------------------------------------------------------------------- */
-
-function toImageRecognition(result) {
-  return {
-    id: result.imageId,
-    type: "image",
-    url: resolveUrl(result.imagePath),
-    animal: result.recognizedAnimal,
-    date: result.dateRecognized,
-    score: result.predictionScore,
-    feedback: null,
-  };
-}
-
-function toVideoRecognition(result) {
-  return {
-    id: result.videoId,
-    type: "video",
-    url: resolveUrl(result.videoPath),
-    // A video has no single prediction, so its strongest match stands in for
-    // one in the history list.
-    animal: result.topAnimals[0]?.animal ?? "Unknown",
-    date: new Date().toISOString(),
-    framesProcessed: result.framesProcessed,
-    topAnimals: result.topAnimals,
-  };
 }

@@ -98,11 +98,10 @@ function renderDetectedAnimals(videoStats, topAnimals, animate) {
     const card = createAnimalCard(entry, index);
     grid.append(card);
 
-    // Sent as text, such as "0.87".
-    const targetScore = Math.round(parseFloat(entry.averageScore) * 100);
+    const targetScore = Math.round(entry.averageScore * 100);
 
     if (!animate) {
-      showScore(card, Number.isFinite(targetScore) ? targetScore : 0);
+      showScore(card, targetScore);
       return;
     }
 
@@ -113,7 +112,7 @@ function renderDetectedAnimals(videoStats, topAnimals, animate) {
   });
 }
 
-function createAnimalCard({ animal }, index) {
+function createAnimalCard({ animalName }, index) {
   const card = document.createElement("div");
   card.className = "animal-card";
   card.style.animationDelay = `${index * 0.08}s`;
@@ -127,7 +126,7 @@ function createAnimalCard({ animal }, index) {
             font-size="10px" font-weight="700"></text>
     </svg>
   `;
-  icon.querySelector("text").textContent = animal.charAt(0).toUpperCase();
+  icon.querySelector("text").textContent = animalName.charAt(0).toUpperCase();
 
   const details = document.createElement("div");
   details.className = "animal-details";
@@ -140,7 +139,7 @@ function createAnimalCard({ animal }, index) {
       <div class="animal-score-percentage">0%</div>
     </div>
   `;
-  details.querySelector(".animal-name").textContent = animal;
+  details.querySelector(".animal-name").textContent = animalName;
 
   card.append(icon, details);
   return card;
