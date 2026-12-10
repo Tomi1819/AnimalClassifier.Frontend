@@ -1,16 +1,15 @@
 import { apiFetch } from "./client.js";
 
-const RECOGNITION_PATH = "/api/upload";
-const IMAGE_UPLOAD_PATH = "/api/upload/image";
-const VIDEO_UPLOAD_PATH = "/api/upload/video";
-const HISTORY_PATH = "/api/upload/history";
-const SEARCH_PATH = "/api/animal/search";
+const RECOGNITIONS_PATH = "/api/recognitions";
+const IMAGES_PATH = "/api/recognitions/images";
+const VIDEOS_PATH = "/api/recognitions/videos";
+const HISTORY_PATH = "/api/history";
+const SEARCH_PATH = "/api/history/search";
 const STATISTICS_PATH = "/api/statistics";
 const COLLECTION_PATH = "/api/collection";
 
-// The form fields the backend reads each upload from.
-const IMAGE_FIELD = "formFile";
-const VIDEO_FIELD = "videoFile";
+// The form field the backend reads an upload from.
+const FILE_FIELD = "file";
 
 const BYTES_PER_MEGABYTE = 1024 * 1024;
 
@@ -26,22 +25,33 @@ export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MEGABYTES * BYTES_PER_MEGABYTE;
  * Recognises the animal in an image, and adds it to the signed-in user's
  * history.
  *
- * @returns `{ imageId, imagePath, recognizedAnimal, dateRecognized, predictionScore }`.
+ * @returns the recognition it made, in the shape every answer gives one:
+ *   `{ id, mediaPath, isVideo, recognizedAnimal, predictionScore,
+ *   framesProcessed, dateRecognized, feedback }`, where the score is a number
+ *   from 0 to 1, and `framesProcessed` and `feedback` are null for a new image.
  */
 export function uploadImage(file) {
-  return upload(IMAGE_UPLOAD_PATH, IMAGE_FIELD, file);
+  return upload(IMAGES_PATH, file);
 }
 
 /**
  * Recognises the animals in a video, a frame at a time, and adds it to the
  * signed-in user's history.
  *
- * @returns `{ videoId, framesProcessed, topAnimals, videoPath }`, where each
- *   of the `topAnimals` is `{ animal, averageScore }`, strongest first, and
- *   the score is written as text, such as "0.87".
+ * @returns the recognition as `uploadImage` gives one, with `topAnimals`
+ *   added, each `{ animalName, averageScore }`, strongest first. Only the
+ *   upload tells them, as the backend does not keep them.
  */
 export function uploadVideo(file) {
-  return upload(VIDEO_UPLOAD_PATH, VIDEO_FIELD, file);
+  return upload(VIDEOS_PATH, file);
+}
+
+/**
+ * Where one of the signed-in user's recognitions is, which what is said of
+ * it, what it found and what it earned are under.
+ */
+export function recognitionPath(recognitionId) {
+  return `${RECOGNITIONS_PATH}/${encodeURIComponent(recognitionId)}`;
 }
 
 /**
@@ -49,8 +59,7 @@ export function uploadVideo(file) {
  *
  * @param page counted from 1.
  * @returns `{ items, page, pageSize, totalCount }`, where each of the items is
- *   `{ id, mediaPath, recognizedAnimal, dateRecognized, predictionScore,
- *   framesProcessed, isVideo, feedback }`.
+ *   a recognition as `uploadImage` gives one.
  */
 export function getHistory(page) {
   return apiFetch(`${HISTORY_PATH}?${new URLSearchParams({ page })}`);
@@ -71,7 +80,7 @@ export function clearHistory() {
  * the statistics, the collection and the achievements no longer count it.
  */
 export function deleteRecognition(recognitionId) {
-  return apiFetch(`${RECOGNITION_PATH}/${encodeURIComponent(recognitionId)}`, { method: "DELETE" });
+  return apiFetch(recognitionPath(recognitionId), { method: "DELETE" });
 }
 
 /**
@@ -79,13 +88,13 @@ export function deleteRecognition(recognitionId) {
  * own images. No other user's images are ever found.
  *
  * @param signal calls the search off, such as one a newer search replaces.
- * @returns a list of `{ animalName, count, accuracy, imagePaths }`, where
+ * @returns a list of `{ animalName, count, imagePaths }`, where
  *   `count` is how many of the user's images the animal was recognised in, and
  *   `imagePaths` links to only the most recent of them, at most 12.
  * @throws {ApiError} with status 404 when no animal matches.
  */
 export function searchAnimals(term, signal) {
-  return apiFetch(`${SEARCH_PATH}?${new URLSearchParams({ searchTerm: term })}`, { signal });
+  return apiFetch(`${SEARCH_PATH}?${new URLSearchParams({ term })}`, { signal });
 }
 
 /**
@@ -100,7 +109,7 @@ export function getTotalRecognitions() {
  *   `{ animalName, count }`, most first. Only the leaders are listed.
  */
 export function getMostCommonAnimals() {
-  return apiFetch(`${STATISTICS_PATH}/top-animal`);
+  return apiFetch(`${STATISTICS_PATH}/top-animals`);
 }
 
 /**
@@ -155,12 +164,12 @@ export function getCollection() {
  *   confirmed, which is null for FIND_STATUS.NONE.
  */
 export function getCollectionFind(recognitionId) {
-  return apiFetch(`${COLLECTION_PATH}/recognitions/${encodeURIComponent(recognitionId)}`);
+  return apiFetch(`${recognitionPath(recognitionId)}/find`);
 }
 
-function upload(path, field, file) {
+function upload(path, file) {
   const body = new FormData();
-  body.append(field, file);
+  body.append(FILE_FIELD, file);
 
   return apiFetch(path, { method: "POST", body });
 }

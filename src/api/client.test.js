@@ -14,13 +14,13 @@ describe("apiFetch", () => {
   it("answers a response without a body with null", async () => {
     respondWith(new Response(null, { status: 204 }));
 
-    expect(await apiFetch("/api/upload/history", { method: "DELETE" })).toBeNull();
+    expect(await apiFetch("/api/history", { method: "DELETE" })).toBeNull();
   });
 
   it("throws the backend's message for a failure", async () => {
     respondWith(new Response(JSON.stringify({ message: "Only JPEG, PNG, WebP and GIF images can be uploaded." }), { status: 400 }));
 
-    const error = await apiFetch("/api/upload/image").catch((caught) => caught);
+    const error = await apiFetch("/api/recognitions/images").catch((caught) => caught);
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error.message).toBe("Only JPEG, PNG, WebP and GIF images can be uploaded.");
@@ -54,7 +54,7 @@ describe("apiFetch", () => {
       return Promise.reject(signal.reason);
     }));
 
-    const error = await apiFetch("/api/animal/search?searchTerm=cat", { signal: controller.signal })
+    const error = await apiFetch("/api/history/search?term=cat", { signal: controller.signal })
       .catch((caught) => caught);
 
     expect(error).not.toBeInstanceOf(NetworkError);

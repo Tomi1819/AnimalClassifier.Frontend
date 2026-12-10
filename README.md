@@ -171,7 +171,7 @@ leaves as it is so the white text on it stays readable.
 Under an image's result the dashboard asks "Was this right?". Yes or No opens a
 form that says so: the model was right, the image shows another animal it
 knows, or one it does not. Another animal it knows is picked from the list
-`GET /api/feedback/animals` gives, which the field offers as the user types;
+`GET /api/animals` gives, which the field offers as the user types;
 one the list lacks is refused before it is sent. The user can add a comment,
 and tick a box letting the image be used to train the model.
 
@@ -217,7 +217,7 @@ collection: a first find, with how far the collection is and a link to it, an
 animal found already, or one the model was not sure enough of, which saying it
 was right adds. A video's result can only say that the model was not sure
 enough, as a video takes no feedback. `initCollectionNote` in
-`src/dashboard/collection-note.js` asks `GET /api/collection/recognitions/{id}`
+`src/dashboard/collection-note.js` asks `GET /api/recognitions/{id}/find`
 each time a result is shown and again once its feedback changes, and
 `describeFind` in `src/collection/find-text.js` words the answer. If the call
 fails, the result is shown without the line.

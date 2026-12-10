@@ -1,4 +1,5 @@
 import { apiFetch } from "./client.js";
+import { recognitionPath } from "./recognitions.js";
 
 const ACHIEVEMENTS_PATH = "/api/achievements";
 
@@ -34,6 +35,6 @@ export function getAchievements(timeZone) {
  */
 export function getRecognitionAchievements(recognitionId, timeZone) {
   return apiFetch(
-    `${ACHIEVEMENTS_PATH}/recognitions/${encodeURIComponent(recognitionId)}?${new URLSearchParams({ timeZone })}`,
+    `${recognitionPath(recognitionId)}/achievements?${new URLSearchParams({ timeZone })}`,
   );
 }
