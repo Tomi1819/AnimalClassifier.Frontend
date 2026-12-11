@@ -3,7 +3,7 @@ import { clearSession, setSession } from "./session.js";
 
 const ACCOUNT_PATH = "/api/account";
 const CHANGE_NAME_PATH = "/api/account/name";
-const CHANGE_PASSWORD_PATH = "/api/account/change-password";
+const PASSWORD_PATH = "/api/account/password";
 const SIGN_OUT_OTHER_SESSIONS_PATH = "/api/account/sign-out-other-sessions";
 const EXPORT_DATA_PATH = "/api/account/export";
 
@@ -11,7 +11,7 @@ const EXPORT_DATA_PATH = "/api/account/export";
  * The signed-in user's name, email and registration date. The token carries
  * only the email, so the name has to be asked for.
  *
- * @returns `{ fullName, email, dateRegistered }`.
+ * @returns `{ id, fullName, email, emailConfirmed, dateRegistered }`.
  */
 export function getProfile() {
   return apiFetch(ACCOUNT_PATH);
@@ -34,14 +34,14 @@ export function changeName(fullName) {
  * Changes the signed-in user's password.
  */
 export function changePassword(currentPassword, newPassword) {
-  return continueSession(CHANGE_PASSWORD_PATH, { currentPassword, newPassword });
+  return continueSession(PASSWORD_PATH, "PUT", { currentPassword, newPassword });
 }
 
 /**
  * Signs the account out everywhere except here.
  */
 export function signOutOtherSessions() {
-  return continueSession(SIGN_OUT_OTHER_SESSIONS_PATH);
+  return continueSession(SIGN_OUT_OTHER_SESSIONS_PATH, "POST");
 }
 
 /**
@@ -72,9 +72,9 @@ export async function deleteAccount(password) {
  * The backend answers with a token to carry on with, and keeping it is what
  * stops the next request from signing the user out.
  */
-async function continueSession(path, body) {
+async function continueSession(path, method, body) {
   const { token, roles } = await apiFetch(path, {
-    method: "POST",
+    method,
     body: JSON.stringify(body),
   });
 

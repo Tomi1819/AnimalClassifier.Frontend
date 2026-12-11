@@ -1,6 +1,8 @@
 import { apiFetch } from "./client.js";
+import { recognitionPath } from "./recognitions.js";
 
 const FEEDBACK_PATH = "/api/feedback";
+const ANIMALS_PATH = "/api/animals";
 
 /**
  * What a user can say of the animal the model named, as the backend names it.
@@ -33,17 +35,17 @@ export const MAX_COMMENT_LENGTH = 500;
  * of.
  */
 export function getKnownAnimals() {
-  return apiFetch(`${FEEDBACK_PATH}/animals`);
+  return apiFetch(ANIMALS_PATH);
 }
 
 /**
- * One page of the feedback the signed-in user has given, most recently given
- * first.
+ * One page of the recognitions the signed-in user has given feedback on, most
+ * recently given first.
  *
  * @param page counted from 1.
  * @returns `{ items, page, pageSize, totalCount }`, where each of the items is
- *   `{ recognitionId, imagePath, recognizedAnimal, predictionScore,
- *   dateRecognized, feedback }`.
+ *   a recognition as `uploadImage` in api/recognitions.js gives one, with its
+ *   feedback.
  */
 export function getFeedback(page) {
   return apiFetch(`${FEEDBACK_PATH}?${new URLSearchParams({ page })}`);
@@ -59,16 +61,16 @@ export function getFeedback(page) {
  *   comment, allowsTraining, reviewStatus, dateSubmitted }`.
  */
 export function giveFeedback(recognitionId, feedback) {
-  return apiFetch(recognitionPath(recognitionId), {
+  return apiFetch(feedbackPath(recognitionId), {
     method: "PUT",
     body: JSON.stringify(feedback),
   });
 }
 
 export function withdrawFeedback(recognitionId) {
-  return apiFetch(recognitionPath(recognitionId), { method: "DELETE" });
+  return apiFetch(feedbackPath(recognitionId), { method: "DELETE" });
 }
 
-function recognitionPath(recognitionId) {
-  return `${FEEDBACK_PATH}/${encodeURIComponent(recognitionId)}`;
+function feedbackPath(recognitionId) {
+  return `${recognitionPath(recognitionId)}/feedback`;
 }

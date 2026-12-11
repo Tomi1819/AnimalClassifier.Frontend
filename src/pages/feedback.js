@@ -49,8 +49,8 @@ async function showFeedback(page, pageNumber) {
   renderPager(page.pager, result, (next) => showFeedback(page, next));
 }
 
-function createItem(page, { recognitionId, imagePath, recognizedAnimal, predictionScore, dateRecognized, feedback }) {
-  const url = resolveUrl(imagePath);
+function createItem(page, { id, mediaPath, recognizedAnimal, predictionScore, dateRecognized, feedback }) {
+  const url = resolveUrl(mediaPath);
 
   const image = document.createElement("img");
   image.className = "feedback-item__image";
@@ -72,7 +72,7 @@ function createItem(page, { recognitionId, imagePath, recognizedAnimal, predicti
       `Recognised ${formatDate(dateRecognized)} · ${Math.round(predictionScore * 100)}% sure`,
     ),
     createFeedbackPanel(
-      { id: recognitionId, feedback },
+      { id, feedback },
       {
         // A withdrawn feedback has nothing left to show here.
         onChange: (changed) => {

@@ -1,7 +1,7 @@
 import { apiFetch } from "../api/client.js";
 
-const CREATION_OPTIONS_PATH = "/api/passkey/options";
-const PASSKEY_PATH = "/api/passkey";
+const CREATION_OPTIONS_PATH = "/api/passkeys/options";
+const PASSKEY_PATH = "/api/passkeys";
 const SIGN_IN_OPTIONS_PATH = "/api/auth/passkey/options";
 const SIGN_IN_PATH = "/api/auth/passkey/login";
 

@@ -66,7 +66,7 @@ export function getAuditLog(page) {
  *   requestedAnimals }`, where the review's counts are of the feedback that
  *   allows training, each of the `commonMistakes` is `{ recognizedAnimal,
  *   actualAnimal, count }` and each of the `requestedAnimals` is
- *   `{ animal, count }`, most first.
+ *   `{ animalName, count }`, most first.
  */
 export function getFeedbackSummary() {
   return apiFetch(`${FEEDBACK_PATH}/summary`);

@@ -100,7 +100,7 @@ async function showSummary(section) {
   );
   renderInsights(
     section.requested,
-    summary.requestedAnimals.map(({ animal, count }) => ({ text: animal, count })),
+    summary.requestedAnimals.map(({ animalName, count }) => ({ text: animalName, count })),
     "Nobody has named an animal the model does not know.",
   );
 }

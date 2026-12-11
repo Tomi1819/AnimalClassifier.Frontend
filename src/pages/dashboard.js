@@ -3,7 +3,7 @@ import { initResultCard } from "../dashboard/result-card.js";
 import { initUploadForms } from "../dashboard/upload-form.js";
 import { askToConfirm } from "../shared/confirm.js";
 import { hideMessage, showError } from "../shared/feedback.js";
-import { createHistoryCard, fromHistoryItem } from "../shared/history.js";
+import { createHistoryCard, fromRecognition } from "../shared/history.js";
 import { initPage, PAGE_ACCESS } from "../shared/page.js";
 import { pageAfterRemovingOne, renderPager } from "../shared/pager.js";
 
@@ -67,7 +67,7 @@ async function showHistory(page, resultCard, pageNumber) {
     return [];
   }
 
-  const recognitions = result.items.map(fromHistoryItem);
+  const recognitions = result.items.map(fromRecognition);
 
   shownHistory = { page: result.page, pageSize: result.pageSize, totalCount: result.totalCount };
   page.historyList.replaceChildren(
