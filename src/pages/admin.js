@@ -54,8 +54,9 @@ const AUDIT_ACTIONS = {
   RevokeAdmin: "Removed admin",
 };
 
-// The page of users on screen, which a change reloads.
-let usersPage = 1;
+// The search and the page of users on screen, which a change reloads. The search
+// box is not read for them, as it may hold a term not searched for yet.
+let shownUsers = { search: "", page: 1 };
 
 if (initPage(PAGE_ACCESS.ADMIN)) {
   const page = collectPageElements();
@@ -64,7 +65,7 @@ if (initPage(PAGE_ACCESS.ADMIN)) {
     page.historySection.hidden = true;
   });
 
-  await Promise.all([showUsers(page, 1), showAuditLog(page, 1), initFeedbackReview()]);
+  await Promise.all([searchUsers(page), showAuditLog(page, 1), initFeedbackReview()]);
 }
 
 function collectPageElements() {
@@ -92,21 +93,24 @@ function collectPageElements() {
 function initSearch(page) {
   page.searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    showUsers(page, 1);
+    searchUsers(page);
   });
 }
 
-async function showUsers(page, pageNumber) {
-  try {
-    const result = await getUsers(page.searchInput.value.trim(), pageNumber);
+function searchUsers(page) {
+  return showUsers(page, page.searchInput.value.trim(), 1);
+}
 
-    usersPage = pageNumber;
+async function showUsers(page, search, pageNumber) {
+  try {
+    const result = await getUsers(search, pageNumber);
+    shownUsers = { search, page: pageNumber };
     page.usersBody.replaceChildren(
       ...(result.items.length > 0
         ? result.items.map((user) => createUserRow(page, user))
         : [createEmptyRow("No users match the search.", 5)]),
     );
-    renderPager(page.usersPager, result, (next) => showUsers(page, next));
+    renderPager(page.usersPager, result, (next) => showUsers(page, search, next));
   } catch (error) {
     console.error("Could not load the users:", error);
     showError(page.status, error.message);
@@ -162,7 +166,7 @@ async function changeUser(page, user, change) {
   try {
     await apply(user.id);
     showSuccess(page.status, done);
-    await Promise.all([showUsers(page, usersPage), showAuditLog(page, 1)]);
+    await Promise.all([showUsers(page, shownUsers.search, shownUsers.page), showAuditLog(page, 1)]);
   } catch (error) {
     console.error(`Could not ${USER_CHANGES[change].label.toLowerCase()} the user:`, error);
     // The backend explains a refused change, such as an administrator
@@ -175,7 +179,6 @@ async function changeUser(page, user, change) {
 async function showHistory(page, user, pageNumber) {
   try {
     const result = await getUserHistory(user.id, pageNumber);
-
     page.historyTitle.textContent = `History of ${user.email}`;
     page.historyList.replaceChildren(
       ...result.items.map((item) => createHistoryCard(fromRecognition(item))),
