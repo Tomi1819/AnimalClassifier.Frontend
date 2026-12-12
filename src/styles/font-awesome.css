@@ -1,0 +1,5 @@
+/* Font Awesome's solid icons, which the home page alone uses. Served with the
+   site rather than from a CDN, as the pages load nothing from anywhere else. */
+
+@import "@fortawesome/fontawesome-free/css/fontawesome.min.css";
+@import "@fortawesome/fontawesome-free/css/solid.min.css";

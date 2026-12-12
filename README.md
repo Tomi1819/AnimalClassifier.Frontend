@@ -13,6 +13,7 @@ A lightweight, framework-free interface built with HTML, CSS, and vanilla JavaSc
 - ⚙️ JavaScript (Vanilla, ES modules)
 - ⚡ Vite (dev server, API proxy, production build)
 - 🧪 Vitest and ESLint (tests and lint)
+- 🔣 [Font Awesome Free](https://fontawesome.com/license/free) 5 (the home page's icons, CC BY 4.0)
 
 ## 🚀 Getting Started
 
@@ -307,6 +308,8 @@ is the cascade's: `base/`, `layout/`, `components/`, `pages/`, then
 `utilities/`, which comes last so that its single-purpose classes win. Within a
 folder a file goes after whatever it overrides. A piece more than one page
 uses, or could, belongs in `components/` rather than in a page's file.
+
+The home page alone also links `src/styles/font-awesome.css`, for its icons.
 
 ## 📁 Project Structure
 
