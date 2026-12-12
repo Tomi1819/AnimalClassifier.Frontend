@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import adminPage from "../../pages/admin.html?raw";
-import { getAuditLog, getUsers, lockUser } from "../api/admin.js";
+import { getAuditLog, getUserHistory, getUsers, lockUser } from "../api/admin.js";
 
 vi.mock("../api/admin.js", () => ({
   getAuditLog: vi.fn(),
@@ -37,6 +37,7 @@ function searchFor(term) {
 beforeEach(async () => {
   vi.resetModules();
   vi.spyOn(console, "error").mockImplementation(() => {});
+  Element.prototype.scrollIntoView = vi.fn();
   document.body.innerHTML = adminPage;
 
   getAuditLog.mockResolvedValue(NO_ENTRIES);
@@ -66,5 +67,35 @@ describe("the admin page's users", () => {
     button("usersBody", "Lock").click();
 
     await vi.waitFor(() => expect(getUsers).toHaveBeenCalledExactlyOnceWith("", 1));
+  });
+
+  it("shows the last search made, whichever is answered last", async () => {
+    const slow = Promise.withResolvers();
+    getUsers.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(users("carl"));
+
+    searchFor("ann");
+    searchFor("carl");
+    await vi.waitFor(() => expect(element("usersBody").textContent).toContain("carl"));
+    slow.resolve(users("ann"));
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(element("usersBody").textContent).toContain("carl");
+    expect(element("usersBody").textContent).not.toContain("ann");
+  });
+
+  it("shows the history asked for last, whichever is answered last", async () => {
+    const slow = Promise.withResolvers();
+    getUserHistory.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(NO_ENTRIES);
+    const [annsHistory, bobsHistory] = [...element("usersBody").querySelectorAll("button")].filter(
+      (found) => found.textContent === "History",
+    );
+
+    annsHistory.click();
+    bobsHistory.click();
+    await vi.waitFor(() => expect(element("historyTitle").textContent).toContain("bob"));
+    slow.resolve(NO_ENTRIES);
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(element("historyTitle").textContent).toContain("bob");
   });
 });

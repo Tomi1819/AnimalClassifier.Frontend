@@ -14,6 +14,7 @@ import { createGhostButton } from "../shared/dom.js";
 import { showError, showSuccess } from "../shared/feedback.js";
 import { formatDate } from "../shared/format.js";
 import { createHistoryCard, fromRecognition } from "../shared/history.js";
+import { trackLatest } from "../shared/latest.js";
 import { initPage, PAGE_ACCESS } from "../shared/page.js";
 import { renderPager } from "../shared/pager.js";
 
@@ -57,6 +58,9 @@ const AUDIT_ACTIONS = {
 // The search and the page of users on screen, which a change reloads. The search
 // box is not read for them, as it may hold a term not searched for yet.
 let shownUsers = { search: "", page: 1 };
+
+const startUsersRequest = trackLatest();
+const startHistoryRequest = trackLatest();
 
 if (initPage(PAGE_ACCESS.ADMIN)) {
   const page = collectPageElements();
@@ -102,8 +106,14 @@ function searchUsers(page) {
 }
 
 async function showUsers(page, search, pageNumber) {
+  const isLatest = startUsersRequest();
+
   try {
     const result = await getUsers(search, pageNumber);
+    if (!isLatest()) {
+      return;
+    }
+
     shownUsers = { search, page: pageNumber };
     page.usersBody.replaceChildren(
       ...(result.items.length > 0
@@ -112,6 +122,10 @@ async function showUsers(page, search, pageNumber) {
     );
     renderPager(page.usersPager, result, (next) => showUsers(page, search, next));
   } catch (error) {
+    if (!isLatest()) {
+      return;
+    }
+
     console.error("Could not load the users:", error);
     showError(page.status, error.message);
   }
@@ -177,8 +191,14 @@ async function changeUser(page, user, change) {
 
 
 async function showHistory(page, user, pageNumber) {
+  const isLatest = startHistoryRequest();
+
   try {
     const result = await getUserHistory(user.id, pageNumber);
+    if (!isLatest()) {
+      return;
+    }
+
     page.historyTitle.textContent = `History of ${user.email}`;
     page.historyList.replaceChildren(
       ...result.items.map((item) => createHistoryCard(fromRecognition(item))),
@@ -189,6 +209,10 @@ async function showHistory(page, user, pageNumber) {
     page.historySection.hidden = false;
     page.historySection.scrollIntoView({ behavior: "smooth" });
   } catch (error) {
+    if (!isLatest()) {
+      return;
+    }
+
     console.error("Could not load the history:", error);
     showError(page.status, error.message);
   }
