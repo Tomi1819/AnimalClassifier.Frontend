@@ -117,6 +117,34 @@ describe("the admin page's users", () => {
     expect(element("usersPager").textContent).toContain("Page 2");
   });
 
+  it("reloads the page shown when turning to another failed", async () => {
+    getUsers.mockRejectedValueOnce(new Error("down"));
+    button("usersPager", "Next").click();
+    await vi.waitFor(() => expect(element("adminStatus").textContent).toBe("down"));
+
+    lockUser.mockResolvedValue(null);
+    getUsers.mockClear();
+    button("usersBody", "Lock").click();
+
+    await vi.waitFor(() => expect(getUsers).toHaveBeenCalledExactlyOnceWith("", 1));
+  });
+
+  it("reloads the search shown when another failed", async () => {
+    getUsers.mockResolvedValueOnce(users("anna"));
+    searchFor("ann");
+    await vi.waitFor(() => expect(element("usersBody").textContent).toContain("anna"));
+
+    getUsers.mockRejectedValueOnce(new Error("down"));
+    searchFor("carl");
+    await vi.waitFor(() => expect(element("adminStatus").textContent).toBe("down"));
+
+    lockUser.mockResolvedValue(null);
+    getUsers.mockClear();
+    button("usersBody", "Lock").click();
+
+    await vi.waitFor(() => expect(getUsers).toHaveBeenCalledExactlyOnceWith("ann", 1));
+  });
+
   it("shows the history asked for last, whichever is answered last", async () => {
     const slow = Promise.withResolvers();
     getUserHistory.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(NO_ENTRIES);

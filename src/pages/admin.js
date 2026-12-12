@@ -55,10 +55,13 @@ const AUDIT_ACTIONS = {
   RevokeAdmin: "Removed admin",
 };
 
+// The search and the page of the users on screen.
+let shownUsers = { search: "", page: 1 };
+
 // The search and the page of users last asked for, which a change reloads. They
 // may still be on their way, and reloading the ones on screen would drop them.
 // The search box is not read for them, as it may hold a term not searched for yet.
-let requestedUsers = { search: "", page: 1 };
+let requestedUsers = shownUsers;
 
 const startUsersRequest = trackLatest();
 const startHistoryRequest = trackLatest();
@@ -110,7 +113,8 @@ function searchUsers(page) {
 
 async function showUsers(page, search, pageNumber) {
   const isLatest = startUsersRequest();
-  requestedUsers = { search, page: pageNumber };
+  const request = { search, page: pageNumber };
+  requestedUsers = request;
 
   try {
     const result = await getUsers(search, pageNumber);
@@ -118,6 +122,7 @@ async function showUsers(page, search, pageNumber) {
       return;
     }
 
+    shownUsers = request;
     page.usersBody.replaceChildren(
       ...(result.items.length > 0
         ? result.items.map((user) => createUserRow(page, user))
@@ -129,6 +134,8 @@ async function showUsers(page, search, pageNumber) {
       return;
     }
 
+    // The users on screen stay there, so they are the ones to reload.
+    requestedUsers = shownUsers;
     console.error("Could not load the users:", error);
     showError(page.status, error.message);
   }
