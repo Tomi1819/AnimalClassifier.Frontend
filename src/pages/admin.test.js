@@ -83,6 +83,40 @@ describe("the admin page's users", () => {
     expect(element("usersBody").textContent).not.toContain("ann");
   });
 
+  it("keeps a search made while a user is being changed", async () => {
+    const change = Promise.withResolvers();
+    const carl = Promise.withResolvers();
+    lockUser.mockReturnValueOnce(change.promise);
+    button("usersBody", "Lock").click();
+    await vi.waitFor(() => expect(lockUser).toHaveBeenCalled());
+
+    getUsers.mockImplementation((search) => (search === "carl" ? carl.promise : Promise.resolve(users("ann"))));
+    searchFor("carl");
+    change.resolve(null);
+    await vi.waitFor(() => expect(element("adminStatus").textContent).toBe("The account is locked."));
+    carl.resolve(users("carl"));
+
+    await vi.waitFor(() => expect(element("usersBody").textContent).toContain("carl"));
+    expect(getUsers).toHaveBeenLastCalledWith("carl", 1);
+  });
+
+  it("keeps a page turned to while a user is being changed", async () => {
+    const change = Promise.withResolvers();
+    lockUser.mockReturnValueOnce(change.promise);
+    button("usersBody", "Lock").click();
+    await vi.waitFor(() => expect(lockUser).toHaveBeenCalled());
+
+    const second = Promise.withResolvers();
+    getUsers.mockImplementation((_, page) => (page === 2 ? second.promise : Promise.resolve(users("ann"))));
+    button("usersPager", "Next").click();
+    change.resolve(null);
+    await vi.waitFor(() => expect(element("adminStatus").textContent).toBe("The account is locked."));
+    second.resolve({ ...users("dora"), page: 2 });
+
+    await vi.waitFor(() => expect(element("usersBody").textContent).toContain("dora"));
+    expect(element("usersPager").textContent).toContain("Page 2");
+  });
+
   it("shows the history asked for last, whichever is answered last", async () => {
     const slow = Promise.withResolvers();
     getUserHistory.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(NO_ENTRIES);

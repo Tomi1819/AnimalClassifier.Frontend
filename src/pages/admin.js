@@ -55,9 +55,10 @@ const AUDIT_ACTIONS = {
   RevokeAdmin: "Removed admin",
 };
 
-// The search and the page of users on screen, which a change reloads. The search
-// box is not read for them, as it may hold a term not searched for yet.
-let shownUsers = { search: "", page: 1 };
+// The search and the page of users last asked for, which a change reloads. They
+// may still be on their way, and reloading the ones on screen would drop them.
+// The search box is not read for them, as it may hold a term not searched for yet.
+let requestedUsers = { search: "", page: 1 };
 
 const startUsersRequest = trackLatest();
 const startHistoryRequest = trackLatest();
@@ -107,6 +108,7 @@ function searchUsers(page) {
 
 async function showUsers(page, search, pageNumber) {
   const isLatest = startUsersRequest();
+  requestedUsers = { search, page: pageNumber };
 
   try {
     const result = await getUsers(search, pageNumber);
@@ -114,7 +116,6 @@ async function showUsers(page, search, pageNumber) {
       return;
     }
 
-    shownUsers = { search, page: pageNumber };
     page.usersBody.replaceChildren(
       ...(result.items.length > 0
         ? result.items.map((user) => createUserRow(page, user))
@@ -180,7 +181,10 @@ async function changeUser(page, user, change) {
   try {
     await apply(user.id);
     showSuccess(page.status, done);
-    await Promise.all([showUsers(page, shownUsers.search, shownUsers.page), showAuditLog(page, 1)]);
+    await Promise.all([
+      showUsers(page, requestedUsers.search, requestedUsers.page),
+      showAuditLog(page, 1),
+    ]);
   } catch (error) {
     console.error(`Could not ${USER_CHANGES[change].label.toLowerCase()} the user:`, error);
     // The backend explains a refused change, such as an administrator
