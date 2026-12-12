@@ -13,6 +13,7 @@ A lightweight, framework-free interface built with HTML, CSS, and vanilla JavaSc
 - ⚙️ JavaScript (Vanilla, ES modules)
 - ⚡ Vite (dev server, API proxy, production build)
 - 🧪 Vitest and ESLint (tests and lint)
+- 🔣 [Font Awesome Free](https://fontawesome.com/license/free) 5 (the home page's icons, CC BY 4.0)
 
 ## 🚀 Getting Started
 
@@ -299,6 +300,22 @@ if (initPage(PAGE_ACCESS.SIGNED_IN)) {
    page, as the dashboard's do.
 4. Put its styles in `src/styles/pages/`, and import the file in `main.css`.
 
+## 🛡️ What a page may load
+
+The `Caddyfile` sends a `Content-Security-Policy` with every page, which has the
+browser load and call only this site. A script from anywhere else does not run,
+and neither does one written into the page, which protects the session token
+kept in `localStorage`. So on a page:
+
+- scripts and styles go in files, never in a `<script>`, a `style` or an `onclick`
+  of the markup. Setting `element.style` from a module is fine;
+- fonts, icons and libraries come from npm and are built in, not from a CDN.
+
+The dev server does not send the policy, so `src/content-policy.test.js` checks
+the pages, the modules and the stylesheets against it. A page that needs
+something new, such as the device's location, needs the `Permissions-Policy`
+beside it changed too.
+
 ## 🎨 Styles
 
 Every page links `src/styles/main.css` alone, and the build joins what it
@@ -307,6 +324,8 @@ is the cascade's: `base/`, `layout/`, `components/`, `pages/`, then
 `utilities/`, which comes last so that its single-purpose classes win. Within a
 folder a file goes after whatever it overrides. A piece more than one page
 uses, or could, belongs in `components/` rather than in a page's file.
+
+The home page alone also links `src/styles/font-awesome.css`, for its icons.
 
 ## 📁 Project Structure
 

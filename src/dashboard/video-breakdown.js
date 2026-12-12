@@ -134,7 +134,7 @@ function createAnimalCard({ animalName }, index) {
     <div class="animal-name"></div>
     <div class="animal-score-container">
       <div class="animal-score-bar">
-        <div class="animal-score-fill" style="width: 0%"></div>
+        <div class="animal-score-fill"></div>
       </div>
       <div class="animal-score-percentage">0%</div>
     </div>
