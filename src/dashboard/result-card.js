@@ -28,11 +28,17 @@ export function initResultCard({ onFeedbackChange = () => {}, onDelete = () => {
 
   const showNotes = (recognition) => notes.forEach((note) => note.show(recognition));
 
+  const isShowing = (recognitionId) => shown?.id === recognitionId;
+
   // What the user says of the animal decides whether it is found, and so what
-  // it earns them, so the lines are asked for again.
+  // it earns them, so the lines are asked for again, unless the user has moved
+  // on to another recognition while the feedback was sent.
   const onChange = (recognition) => {
     onFeedbackChange(recognition);
-    showNotes(recognition);
+
+    if (isShowing(recognition.id)) {
+      showNotes(recognition);
+    }
   };
 
   card.deleteButton.addEventListener("click", () => onDelete(shown));
@@ -43,7 +49,7 @@ export function initResultCard({ onFeedbackChange = () => {}, onDelete = () => {
       render(card, recognition, { ...options, onFeedbackChange: onChange });
       showNotes(recognition);
     },
-    isShowing: (recognitionId) => shown?.id === recognitionId,
+    isShowing,
     hide: () => {
       shown = null;
       card.section.hidden = true;
