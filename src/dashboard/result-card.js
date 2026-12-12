@@ -47,6 +47,7 @@ export function initResultCard({ onFeedbackChange = () => {}, onDelete = () => {
     hide: () => {
       shown = null;
       card.section.hidden = true;
+      card.video.pause();
       card.videoStatsSlot.replaceChildren();
       card.feedbackSlot.replaceChildren();
       notes.forEach((note) => note.hide());
@@ -76,6 +77,8 @@ function collectCardElements() {
 function render(card, recognition, { animate, onFeedbackChange }) {
   const isVideo = recognition.type === "video";
 
+  // Hiding a video does not stop it, and it would still be heard.
+  card.video.pause();
   card.image.hidden = isVideo;
   card.video.hidden = !isVideo;
   (isVideo ? card.video : card.image).src = recognition.url;
