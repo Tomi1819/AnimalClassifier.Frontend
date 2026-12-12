@@ -312,8 +312,9 @@ kept in `localStorage`. So on a page:
 - fonts, icons and libraries come from npm and are built in, not from a CDN.
 
 The dev server does not send the policy, so `src/content-policy.test.js` checks
-the pages and the modules against it. A page that needs something new, such as
-the device's location, needs the `Permissions-Policy` beside it changed too.
+the pages, the modules and the stylesheets against it. A page that needs
+something new, such as the device's location, needs the `Permissions-Policy`
+beside it changed too.
 
 ## 🎨 Styles
 

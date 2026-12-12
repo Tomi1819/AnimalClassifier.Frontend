@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { globSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // What the Content-Security-Policy in the Caddyfile refuses. It is sent only
@@ -48,6 +50,21 @@ describe("the modules", () => {
       .filter(([, source]) => /<[a-z][^>]*\s(style|on[a-z]+)=["']/.test(source))
       .map(([path]) => path);
 
+    expect(offenders).toEqual([]);
+  });
+});
+
+// Read from disk, as Vitest gives every stylesheet it imports as empty.
+describe("the stylesheets", () => {
+  it("load nothing from another site", () => {
+    const stylesheets = globSync("**/*.css", { cwd: import.meta.dirname });
+    const offenders = stylesheets.filter((path) =>
+      /(url\(|@import)\s*["']?(https?:)?\/\//i.test(
+        readFileSync(join(import.meta.dirname, path), "utf8"),
+      ),
+    );
+
+    expect(stylesheets).not.toEqual([]);
     expect(offenders).toEqual([]);
   });
 });
