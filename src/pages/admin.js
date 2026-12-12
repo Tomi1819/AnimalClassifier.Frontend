@@ -67,6 +67,8 @@ if (initPage(PAGE_ACCESS.ADMIN)) {
   const page = collectPageElements();
   initSearch(page);
   page.closeHistory.addEventListener("click", () => {
+    // A page still on its way would open the history again.
+    startHistoryRequest();
     page.historySection.hidden = true;
   });
 

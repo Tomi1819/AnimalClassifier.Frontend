@@ -132,4 +132,19 @@ describe("the admin page's users", () => {
 
     expect(element("historyTitle").textContent).toContain("bob");
   });
+
+  it("keeps a history closed while its next page was on its way", async () => {
+    const entries = { ...NO_ENTRIES, totalCount: 60 };
+    const next = Promise.withResolvers();
+    getUserHistory.mockResolvedValueOnce(entries).mockReturnValueOnce(next.promise);
+    button("usersBody", "History").click();
+    await vi.waitFor(() => expect(element("historySection").hidden).toBe(false));
+
+    button("historyPager", "Next").click();
+    element("closeHistory").click();
+    next.resolve({ ...entries, page: 2 });
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(element("historySection").hidden).toBe(true);
+  });
 });
