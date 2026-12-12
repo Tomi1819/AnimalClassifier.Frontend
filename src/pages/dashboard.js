@@ -36,6 +36,7 @@ if (initPage(PAGE_ACCESS.SIGNED_IN)) {
 function collectPageElements() {
   return {
     uploadStatus: document.getElementById("uploadStatus"),
+    historyStatus: document.getElementById("historyStatus"),
     resultSection: document.getElementById("resultSection"),
     historyList: document.getElementById("historyList"),
     historyEmpty: document.getElementById("historyEmpty"),
@@ -62,10 +63,13 @@ async function showHistory(page, resultCard, pageNumber) {
     result = await getHistory(pageNumber);
   } catch (error) {
     console.error("Could not load the history:", error);
-    page.historyEmpty.textContent = error.message;
-    page.historyEmpty.hidden = false;
+    showError(page.historyStatus, error.message);
+    // Not being able to load the history does not make it empty.
+    page.historyEmpty.hidden = true;
     return [];
   }
+
+  hideMessage(page.historyStatus);
 
   const recognitions = result.items.map(fromRecognition);
 
@@ -186,5 +190,6 @@ function initClearButton(page, resultCard) {
     renderHistoryControls(page);
     resultCard.hide();
     hideMessage(page.uploadStatus);
+    hideMessage(page.historyStatus);
   });
 }
