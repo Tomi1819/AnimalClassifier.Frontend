@@ -4,6 +4,7 @@ import { initUploadForms } from "../dashboard/upload-form.js";
 import { askToConfirm } from "../shared/confirm.js";
 import { hideMessage, showError } from "../shared/feedback.js";
 import { createHistoryCard, fromRecognition } from "../shared/history.js";
+import { trackLatest } from "../shared/latest.js";
 import { initPage, PAGE_ACCESS } from "../shared/page.js";
 import { pageAfterRemovingOne, renderPager } from "../shared/pager.js";
 
@@ -11,6 +12,12 @@ import { pageAfterRemovingOne, renderPager } from "../shared/pager.js";
 // an upload adds to. Until the history loads nothing is known of its pages,
 // so an upload is only added to the top.
 let shownHistory = { page: 1, pageSize: Infinity, totalCount: 0 };
+
+// The page last asked for, which may still be on its way. A deletion reloads
+// it, as reloading the one on screen would drop it.
+let requestedPage = 1;
+
+const startHistoryRequest = trackLatest();
 
 if (initPage(PAGE_ACCESS.SIGNED_IN)) {
   const page = collectPageElements();
@@ -36,6 +43,7 @@ if (initPage(PAGE_ACCESS.SIGNED_IN)) {
 function collectPageElements() {
   return {
     uploadStatus: document.getElementById("uploadStatus"),
+    historyStatus: document.getElementById("historyStatus"),
     resultSection: document.getElementById("resultSection"),
     historyList: document.getElementById("historyList"),
     historyEmpty: document.getElementById("historyEmpty"),
@@ -54,18 +62,33 @@ function collectPageElements() {
    ------------------------------------------------------------------------- */
 
 // Answers with the recognitions it shows, most recent first, which are none
-// when the history could not be loaded.
+// when the history could not be loaded, or has been asked for again or cleared
+// since.
 async function showHistory(page, resultCard, pageNumber) {
+  const isLatest = startHistoryRequest();
+  requestedPage = pageNumber;
   let result;
 
   try {
     result = await getHistory(pageNumber);
   } catch (error) {
+    if (!isLatest()) {
+      return [];
+    }
+
+    requestedPage = shownHistory.page;
     console.error("Could not load the history:", error);
-    page.historyEmpty.textContent = error.message;
-    page.historyEmpty.hidden = false;
+    showError(page.historyStatus, error.message);
+    // Not being able to load the history does not make it empty.
+    page.historyEmpty.hidden = true;
     return [];
   }
+
+  if (!isLatest()) {
+    return [];
+  }
+
+  hideMessage(page.historyStatus);
 
   const recognitions = result.items.map(fromRecognition);
 
@@ -137,7 +160,7 @@ async function deleteEntry(page, resultCard, recognition) {
     hideMessage(page.uploadStatus);
   }
 
-  await showHistory(page, resultCard, pageAfterRemovingOne(shownHistory));
+  await showHistory(page, resultCard, pageAfterRemovingOne({ ...shownHistory, page: requestedPage }));
 }
 
 function replaceHistoryCard(page, resultCard, recognition) {
@@ -180,11 +203,15 @@ function initClearButton(page, resultCard) {
       page.clearHistory.disabled = false;
     }
 
+    // A page still on its way would fill the history again.
+    startHistoryRequest();
+    requestedPage = 1;
     shownHistory = { ...shownHistory, page: 1, totalCount: 0 };
     page.historyList.replaceChildren();
     renderHistoryPager(page, resultCard);
     renderHistoryControls(page);
     resultCard.hide();
     hideMessage(page.uploadStatus);
+    hideMessage(page.historyStatus);
   });
 }

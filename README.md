@@ -345,6 +345,7 @@ src/
   shared/history.js       A history entry's card, with its feedback, on the dashboard and the admin page
   shared/icons.js         The outline icons the menus, the cards and the badges draw
   shared/image-viewer.js  Shows an image as large as the window allows
+  shared/latest.js        Tells whether a request is still the last one made, so that a late answer is dropped
   shared/nav.js           Session-aware navigation
   shared/pager.js         The Previous and Next controls under a list the backend sends a page at a time
   shared/pages.js         The path of each page, for links and redirects

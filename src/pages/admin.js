@@ -14,6 +14,7 @@ import { createGhostButton } from "../shared/dom.js";
 import { showError, showSuccess } from "../shared/feedback.js";
 import { formatDate } from "../shared/format.js";
 import { createHistoryCard, fromRecognition } from "../shared/history.js";
+import { trackLatest } from "../shared/latest.js";
 import { initPage, PAGE_ACCESS } from "../shared/page.js";
 import { renderPager } from "../shared/pager.js";
 
@@ -54,17 +55,27 @@ const AUDIT_ACTIONS = {
   RevokeAdmin: "Removed admin",
 };
 
-// The page of users on screen, which a change reloads.
-let usersPage = 1;
+// The search and the page of the users on screen.
+let shownUsers = { search: "", page: 1 };
+
+// The search and the page of users last asked for, which a change reloads. They
+// may still be on their way, and reloading the ones on screen would drop them.
+// The search box is not read for them, as it may hold a term not searched for yet.
+let requestedUsers = shownUsers;
+
+const startUsersRequest = trackLatest();
+const startHistoryRequest = trackLatest();
 
 if (initPage(PAGE_ACCESS.ADMIN)) {
   const page = collectPageElements();
   initSearch(page);
   page.closeHistory.addEventListener("click", () => {
+    // A page still on its way would open the history again.
+    startHistoryRequest();
     page.historySection.hidden = true;
   });
 
-  await Promise.all([showUsers(page, 1), showAuditLog(page, 1), initFeedbackReview()]);
+  await Promise.all([searchUsers(page), showAuditLog(page, 1), initFeedbackReview()]);
 }
 
 function collectPageElements() {
@@ -92,22 +103,39 @@ function collectPageElements() {
 function initSearch(page) {
   page.searchForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    showUsers(page, 1);
+    searchUsers(page);
   });
 }
 
-async function showUsers(page, pageNumber) {
-  try {
-    const result = await getUsers(page.searchInput.value.trim(), pageNumber);
+function searchUsers(page) {
+  return showUsers(page, page.searchInput.value.trim(), 1);
+}
 
-    usersPage = pageNumber;
+async function showUsers(page, search, pageNumber) {
+  const isLatest = startUsersRequest();
+  const request = { search, page: pageNumber };
+  requestedUsers = request;
+
+  try {
+    const result = await getUsers(search, pageNumber);
+    if (!isLatest()) {
+      return;
+    }
+
+    shownUsers = request;
     page.usersBody.replaceChildren(
       ...(result.items.length > 0
         ? result.items.map((user) => createUserRow(page, user))
         : [createEmptyRow("No users match the search.", 5)]),
     );
-    renderPager(page.usersPager, result, (next) => showUsers(page, next));
+    renderPager(page.usersPager, result, (next) => showUsers(page, search, next));
   } catch (error) {
+    if (!isLatest()) {
+      return;
+    }
+
+    // The users on screen stay there, so they are the ones to reload.
+    requestedUsers = shownUsers;
     console.error("Could not load the users:", error);
     showError(page.status, error.message);
   }
@@ -162,7 +190,10 @@ async function changeUser(page, user, change) {
   try {
     await apply(user.id);
     showSuccess(page.status, done);
-    await Promise.all([showUsers(page, usersPage), showAuditLog(page, 1)]);
+    await Promise.all([
+      showUsers(page, requestedUsers.search, requestedUsers.page),
+      showAuditLog(page, 1),
+    ]);
   } catch (error) {
     console.error(`Could not ${USER_CHANGES[change].label.toLowerCase()} the user:`, error);
     // The backend explains a refused change, such as an administrator
@@ -173,8 +204,13 @@ async function changeUser(page, user, change) {
 
 
 async function showHistory(page, user, pageNumber) {
+  const isLatest = startHistoryRequest();
+
   try {
     const result = await getUserHistory(user.id, pageNumber);
+    if (!isLatest()) {
+      return;
+    }
 
     page.historyTitle.textContent = `History of ${user.email}`;
     page.historyList.replaceChildren(
@@ -186,6 +222,10 @@ async function showHistory(page, user, pageNumber) {
     page.historySection.hidden = false;
     page.historySection.scrollIntoView({ behavior: "smooth" });
   } catch (error) {
+    if (!isLatest()) {
+      return;
+    }
+
     console.error("Could not load the history:", error);
     showError(page.status, error.message);
   }

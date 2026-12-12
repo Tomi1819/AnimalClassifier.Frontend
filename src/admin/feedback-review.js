@@ -11,6 +11,7 @@ import { createElement, createGhostButton } from "../shared/dom.js";
 import { hideMessage, showError, showSuccess } from "../shared/feedback.js";
 import { formatCount, formatDate, formatFileDate } from "../shared/format.js";
 import { showImage } from "../shared/image-viewer.js";
+import { trackLatest } from "../shared/latest.js";
 import { renderPager } from "../shared/pager.js";
 import { saveFile } from "../shared/save-file.js";
 import { createBadge, createCell, createEmptyRow } from "./table.js";
@@ -37,6 +38,8 @@ const VERDICT_NOTES = {
 
 // Stands in for a value there is none of, such as a comment never written.
 const NOTHING = "—";
+
+const startReviewRequest = trackLatest();
 
 /**
  * The admin page's review of the feedback users offer for training: what the
@@ -148,13 +151,23 @@ function initStatusFilter(section, review) {
 }
 
 async function showReview(section, review) {
+  const isLatest = startReviewRequest();
   let result;
 
   try {
     result = await getFeedbackForReview(review.status, review.page);
   } catch (error) {
+    if (!isLatest()) {
+      return;
+    }
+
     console.error("Could not load the feedback to review:", error);
     showError(section.status, error.message);
+    return;
+  }
+
+  // Another filter has been chosen since, whose answer is the one to show.
+  if (!isLatest()) {
     return;
   }
 
