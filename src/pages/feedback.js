@@ -2,7 +2,7 @@ import { resolveUrl } from "../api/client.js";
 import { getFeedback } from "../api/feedback.js";
 import { createFeedbackPanel } from "../feedback/feedback-panel.js";
 import { createElement } from "../shared/dom.js";
-import { showError } from "../shared/feedback.js";
+import { hideMessage, showError } from "../shared/feedback.js";
 import { formatDate } from "../shared/format.js";
 import { showImage } from "../shared/image-viewer.js";
 import { initPage, PAGE_ACCESS } from "../shared/page.js";
@@ -41,6 +41,9 @@ async function showFeedback(page, pageNumber) {
     await showFeedback(page, pageNumber - 1);
     return;
   }
+
+  // Of a page that could not be loaded before this one.
+  hideMessage(page.status);
 
   feedbackPage = pageNumber;
   page.list.replaceChildren(...result.items.map((item) => createItem(page, item)));
