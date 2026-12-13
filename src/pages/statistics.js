@@ -84,16 +84,18 @@ function renderRanking(total, topAnimals) {
       name: animal.animalName,
       count: animal.count,
       share: animal.count / total,
-      href: `${SEARCH_PAGE}?q=${encodeURIComponent(animal.animalName)}`,
+      // One seen only in videos, or cleared since, has nothing there to see.
+      href: animal.hasImages ? `${SEARCH_PAGE}?q=${encodeURIComponent(animal.animalName)}` : null,
     }),
   );
 
-  // The endpoint returns only the leaders, so whatever they leave over is
-  // shown as one row, which keeps the bars honest about the whole.
+  // The endpoint returns only the leaders, so whatever they leave over, the
+  // videos nothing was recognised in among it, is shown as one row, which
+  // keeps the bars honest about the whole.
   const rest = total - topAnimals.reduce((sum, animal) => sum + animal.count, 0);
   if (rest > 0) {
     rows.push(
-      createRankingRow({ name: "All other animals", count: rest, share: rest / total }),
+      createRankingRow({ name: "Everything else", count: rest, share: rest / total }),
     );
   }
 

@@ -106,7 +106,8 @@ export function getTotalRecognitions() {
 
 /**
  * @returns the animals the signed-in user recognised most, as a list of
- *   `{ animalName, count }`, most first. Only the leaders are listed.
+ *   `{ animalName, count, hasImages }`, most first, where `hasImages` is
+ *   whether a search finds any image of it. Only the leaders are listed.
  */
 export function getMostCommonAnimals() {
   return apiFetch(`${STATISTICS_PATH}/top-animals`);
