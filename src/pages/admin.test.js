@@ -120,7 +120,7 @@ describe("the admin page's users", () => {
   it("reloads the page shown when turning to another failed", async () => {
     getUsers.mockRejectedValueOnce(new Error("down"));
     button("usersPager", "Next").click();
-    await vi.waitFor(() => expect(element("adminStatus").textContent).toBe("down"));
+    await vi.waitFor(() => expect(element("usersError").textContent).toBe("down"));
 
     lockUser.mockResolvedValue(null);
     getUsers.mockClear();
@@ -136,7 +136,7 @@ describe("the admin page's users", () => {
 
     getUsers.mockRejectedValueOnce(new Error("down"));
     searchFor("carl");
-    await vi.waitFor(() => expect(element("adminStatus").textContent).toBe("down"));
+    await vi.waitFor(() => expect(element("usersError").textContent).toBe("down"));
 
     lockUser.mockResolvedValue(null);
     getUsers.mockClear();
@@ -174,5 +174,117 @@ describe("the admin page's users", () => {
     await new Promise((resolve) => setTimeout(resolve));
 
     expect(element("historySection").hidden).toBe(true);
+  });
+});
+
+describe("the admin page's errors", () => {
+  const DOWN = new Error("down");
+  const LONG_LOG = { ...NO_ENTRIES, totalCount: 60 };
+
+  async function failToSearch() {
+    getUsers.mockRejectedValueOnce(DOWN);
+    searchFor("carl");
+    await vi.waitFor(() => expect(element("usersError").textContent).toBe("down"));
+  }
+
+  async function failToOpenHistory() {
+    getUserHistory.mockRejectedValueOnce(DOWN);
+    button("usersBody", "History").click();
+    await vi.waitFor(() => expect(element("historyError").textContent).toBe("down"));
+  }
+
+  // Locking a user shows the audit log afresh, this time with pages to turn.
+  async function lockSomeone() {
+    lockUser.mockResolvedValue(null);
+    button("usersBody", "Lock").click();
+    await vi.waitFor(() => expect(element("adminStatus").textContent).toBe("The account is locked."));
+  }
+
+  it("drops a search's error once another search works", async () => {
+    await failToSearch();
+
+    searchFor("ann");
+
+    await vi.waitFor(() => expect(element("usersError").hidden).toBe(true));
+  });
+
+  it("keeps saying that a user was changed once the users are reloaded", async () => {
+    getUsers.mockResolvedValueOnce(users("carl"));
+
+    await lockSomeone();
+    await vi.waitFor(() => expect(element("usersBody").textContent).toContain("carl"));
+
+    expect(element("adminStatus").hidden).toBe(false);
+    expect(element("adminStatus").textContent).toBe("The account is locked.");
+  });
+
+  it("says that a user was changed though the users could not be reloaded", async () => {
+    getUsers.mockRejectedValueOnce(DOWN);
+
+    await lockSomeone();
+    await vi.waitFor(() => expect(element("usersError").textContent).toBe("down"));
+
+    expect(element("adminStatus").textContent).toBe("The account is locked.");
+  });
+
+  it("keeps the reason a change was refused through a later search", async () => {
+    lockUser.mockRejectedValueOnce(new Error("You cannot lock yourself."));
+    button("usersBody", "Lock").click();
+    await vi.waitFor(() => expect(element("adminStatus").textContent).toBe("You cannot lock yourself."));
+
+    getUsers.mockResolvedValueOnce(users("carl"));
+    searchFor("carl");
+    await vi.waitFor(() => expect(element("usersBody").textContent).toContain("carl"));
+
+    expect(element("adminStatus").hidden).toBe(false);
+  });
+
+  it("drops a history's error once another history opens", async () => {
+    await failToOpenHistory();
+
+    getUserHistory.mockResolvedValueOnce(NO_ENTRIES);
+    button("usersBody", "History").click();
+
+    await vi.waitFor(() => expect(element("historySection").hidden).toBe(false));
+    expect(element("historyError").hidden).toBe(true);
+  });
+
+  it("drops a history's error once other users are shown", async () => {
+    await failToOpenHistory();
+
+    searchFor("ann");
+
+    await vi.waitFor(() => expect(element("historyError").hidden).toBe(true));
+  });
+
+  it("drops a history's error once the history is closed", async () => {
+    getUserHistory.mockResolvedValueOnce({ ...NO_ENTRIES, totalCount: 60 }).mockRejectedValueOnce(DOWN);
+    button("usersBody", "History").click();
+    await vi.waitFor(() => expect(element("historySection").hidden).toBe(false));
+    button("historyPager", "Next").click();
+    await vi.waitFor(() => expect(element("historyError").textContent).toBe("down"));
+
+    element("closeHistory").click();
+
+    expect(element("historyError").hidden).toBe(true);
+  });
+
+  it("keeps the audit log's error until the log itself loads", async () => {
+    getAuditLog.mockResolvedValue(LONG_LOG);
+    await lockSomeone();
+    await vi.waitFor(() => expect(button("auditPager", "Next").disabled).toBe(false));
+
+    getAuditLog.mockRejectedValueOnce(DOWN);
+    button("auditPager", "Next").click();
+    await vi.waitFor(() => expect(element("auditError").textContent).toBe("down"));
+
+    getUsers.mockResolvedValueOnce(users("carl"));
+    searchFor("carl");
+    await vi.waitFor(() => expect(element("usersBody").textContent).toContain("carl"));
+    expect(element("auditError").hidden).toBe(false);
+
+    await vi.waitFor(() => expect(button("auditPager", "Next").disabled).toBe(false));
+    button("auditPager", "Next").click();
+    await vi.waitFor(() => expect(element("auditError").hidden).toBe(true));
   });
 });
