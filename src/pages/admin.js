@@ -11,7 +11,7 @@ import { initFeedbackReview } from "../admin/feedback-review.js";
 import { createBadge, createCell, createEmptyRow } from "../admin/table.js";
 import { askToConfirm } from "../shared/confirm.js";
 import { createGhostButton } from "../shared/dom.js";
-import { showError, showSuccess } from "../shared/feedback.js";
+import { hideMessage, showError, showSuccess } from "../shared/feedback.js";
 import { formatDate } from "../shared/format.js";
 import { createHistoryCard, fromRecognition } from "../shared/history.js";
 import { trackLatest } from "../shared/latest.js";
@@ -73,14 +73,20 @@ if (initPage(PAGE_ACCESS.ADMIN)) {
     // A page still on its way would open the history again.
     startHistoryRequest();
     page.historySection.hidden = true;
+    hideMessage(page.historyError);
   });
 
   await Promise.all([searchUsers(page), showAuditLog(page, 1), initFeedbackReview()]);
 }
 
+// What fails to load says so on a line of its own, which goes once it loads. The
+// status line is for the changes made to users, which a reload must not wipe.
 function collectPageElements() {
   return {
     status: document.getElementById("adminStatus"),
+    usersError: document.getElementById("usersError"),
+    historyError: document.getElementById("historyError"),
+    auditError: document.getElementById("auditError"),
     searchForm: document.getElementById("userSearchForm"),
     searchInput: document.getElementById("userSearch"),
     usersBody: document.getElementById("usersBody"),
@@ -129,6 +135,9 @@ async function showUsers(page, search, pageNumber) {
         : [createEmptyRow("No users match the search.", 5)]),
     );
     renderPager(page.usersPager, result, (next) => showUsers(page, search, next));
+    hideMessage(page.usersError);
+    // It was about one of the users these have replaced.
+    hideMessage(page.historyError);
   } catch (error) {
     if (!isLatest()) {
       return;
@@ -137,7 +146,7 @@ async function showUsers(page, search, pageNumber) {
     // The users on screen stay there, so they are the ones to reload.
     requestedUsers = shownUsers;
     console.error("Could not load the users:", error);
-    showError(page.status, error.message);
+    showError(page.usersError, error.message);
   }
 }
 
@@ -219,6 +228,7 @@ async function showHistory(page, user, pageNumber) {
     page.historyEmpty.hidden = result.totalCount > 0;
     page.historyPager.hidden = result.totalCount <= result.pageSize;
     renderPager(page.historyPager, result, (next) => showHistory(page, user, next));
+    hideMessage(page.historyError);
     page.historySection.hidden = false;
     page.historySection.scrollIntoView({ behavior: "smooth" });
   } catch (error) {
@@ -227,7 +237,7 @@ async function showHistory(page, user, pageNumber) {
     }
 
     console.error("Could not load the history:", error);
-    showError(page.status, error.message);
+    showError(page.historyError, error.message);
   }
 }
 
@@ -245,9 +255,10 @@ async function showAuditLog(page, pageNumber) {
         : [createEmptyRow("No changes have been made yet.", 4)]),
     );
     renderPager(page.auditPager, result, (next) => showAuditLog(page, next));
+    hideMessage(page.auditError);
   } catch (error) {
     console.error("Could not load the audit log:", error);
-    showError(page.status, error.message);
+    showError(page.auditError, error.message);
   }
 }
 
