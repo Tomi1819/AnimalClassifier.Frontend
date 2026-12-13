@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import adminPage from "../../pages/admin.html?raw";
-import { getFeedbackForReview, getFeedbackSummary } from "../api/admin.js";
+import { acceptFeedback, getFeedbackForReview, getFeedbackSummary } from "../api/admin.js";
 import { REVIEW_STATUS } from "../api/feedback.js";
 import { initFeedbackReview } from "./feedback-review.js";
 
@@ -64,6 +64,61 @@ describe("the feedback review's filter", () => {
     slow.reject(new Error("down"));
     await settle();
 
-    expect(element("reviewStatus").hidden).toBe(true);
+    expect(element("reviewError").hidden).toBe(true);
+  });
+});
+
+describe("the feedback review's errors", () => {
+  const DOWN = new Error("down");
+  const ONE_WAITING = {
+    ...NOTHING_TO_REVIEW,
+    items: [{ id: 1, reviewStatus: REVIEW_STATUS.PENDING, recognizedAnimal: "otter", label: "otter" }],
+    totalCount: 1,
+  };
+
+  async function acceptOne() {
+    getFeedbackForReview.mockResolvedValueOnce(ONE_WAITING);
+    press(REVIEW_STATUS.PENDING);
+    await settle();
+
+    acceptFeedback.mockResolvedValue(null);
+    [...element("reviewBody").querySelectorAll("button")].find((found) => found.textContent === "Accept").click();
+  }
+
+  it("drops a filter's error once another filter works", async () => {
+    getFeedbackForReview.mockRejectedValueOnce(DOWN);
+    press(REVIEW_STATUS.ACCEPTED);
+    await settle();
+    expect(element("reviewError").textContent).toBe("down");
+
+    press(REVIEW_STATUS.REJECTED);
+    await settle();
+
+    expect(element("reviewError").hidden).toBe(true);
+  });
+
+  it("keeps saying what was decided once the feedback is reloaded", async () => {
+    await acceptOne();
+    await settle();
+
+    expect(element("reviewBody").textContent).toContain("Nothing is waiting for review.");
+    expect(element("reviewStatus").hidden).toBe(false);
+    expect(element("reviewStatus").textContent).toBe("Accepted for training.");
+  });
+
+  it("keeps the figures' error until the figures themselves load", async () => {
+    getFeedbackSummary.mockRejectedValueOnce(DOWN);
+    await acceptOne();
+    await settle();
+    expect(element("summaryError").textContent).toBe("down");
+    expect(element("reviewStatus").textContent).toBe("Accepted for training.");
+
+    press(REVIEW_STATUS.REJECTED);
+    await settle();
+    expect(element("summaryError").hidden).toBe(false);
+
+    await acceptOne();
+    await settle();
+    expect(element("summaryError").hidden).toBe(true);
   });
 });

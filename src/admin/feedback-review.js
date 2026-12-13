@@ -56,9 +56,13 @@ export async function initFeedbackReview() {
   await Promise.all([showSummary(section), showReview(section, review)]);
 }
 
+// What fails to load says so on a line of its own, which goes once it loads. The
+// status line is for the decisions and the download.
 function collectSectionElements() {
   return {
     status: document.getElementById("reviewStatus"),
+    summaryError: document.getElementById("summaryError"),
+    reviewError: document.getElementById("reviewError"),
     total: document.getElementById("feedbackTotal"),
     agreement: document.getElementById("feedbackAgreement"),
     pending: document.getElementById("feedbackPending"),
@@ -84,10 +88,11 @@ async function showSummary(section) {
     summary = await getFeedbackSummary();
   } catch (error) {
     console.error("Could not load the feedback summary:", error);
-    showError(section.status, error.message);
+    showError(section.summaryError, error.message);
     return;
   }
 
+  hideMessage(section.summaryError);
   section.total.textContent = formatCount(summary.totalCount);
   section.agreement.textContent = formatAgreement(summary);
   section.pending.textContent = formatCount(summary.pendingCount);
@@ -162,7 +167,7 @@ async function showReview(section, review) {
     }
 
     console.error("Could not load the feedback to review:", error);
-    showError(section.status, error.message);
+    showError(section.reviewError, error.message);
     return;
   }
 
@@ -179,6 +184,7 @@ async function showReview(section, review) {
     return;
   }
 
+  hideMessage(section.reviewError);
   section.body.replaceChildren(
     ...(result.items.length > 0
       ? result.items.map((item) => createReviewRow(section, review, item))

@@ -97,6 +97,11 @@
   margin-bottom: 26px;
 }
 
+/* The figures' error, which would otherwise touch the headings under it. */
+.message:not([hidden]) + .insights {
+  margin-top: 20px;
+}
+
 .insights__title {
   color: var(--ink);
   font-size: 1rem;
