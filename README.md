@@ -111,6 +111,18 @@ summary. The field starts from that name, and cancelling puts it back.
 and tidies only the spacing, and the row shows its copy. Passkeys made before
 the change keep the old name on the user's devices.
 
+## ✉️ Confirming the email
+
+The backend emails each new account a link to `pages/confirm-email.html`,
+carrying the address and a token. The page confirms the email once its button
+is pressed rather than as it opens, since mail scanners open the links in a
+message too. `readEmailedLink` in `src/auth/emailed-link.js`, which the password
+reset page shares, takes the two out of the address bar as it reads them.
+
+Signing in does not wait for it. The register page says where the link is
+going, and the account page's "Email" row says whether the email is confirmed
+and, until it is, sends another link.
+
 ## 🔑 Changing the password
 
 The account page changes the password once the current one is confirmed. The
@@ -343,7 +355,7 @@ src/
   api/admin.js            The admin page's users, feedback review and audit log
   api/feedback.js         Giving, listing and withdrawing feedback, and the animals the model knows
   auth/session.js         Token storage and the page guard
-  auth/authentication.js  Registering, signing in and resetting a password
+  auth/authentication.js  Registering, signing in, confirming an email and resetting a password
   auth/emailed-link.js    Reads the address and token of an emailed link
   auth/passkeys.js        WebAuthn ceremonies, one function each
   auth/account.js         Account changes that keep this session going

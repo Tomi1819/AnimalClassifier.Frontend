@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { changePassword } from "../auth/account.js";
+import { changePassword, resendConfirmationEmail } from "../auth/account.js";
 import { confirmEmail } from "../auth/authentication.js";
 import { listPasskeys, removePasskey } from "../auth/passkeys.js";
 import { getRecognitionAchievements } from "./achievements.js";
@@ -49,6 +49,12 @@ describe("the API's routes", () => {
     ["the animals recognised most", () => getMostCommonAnimals(), "GET", "/api/statistics/top-animals"],
     ["a new password", () => changePassword("old", "new"), "PUT", "/api/account/password"],
     ["confirming an email", () => confirmEmail("a@b.c", "t"), "POST", "/api/auth/confirm-email"],
+    [
+      "asking for another confirmation link",
+      () => resendConfirmationEmail(),
+      "POST",
+      "/api/account/resend-confirmation-email",
+    ],
     ["the passkeys", () => listPasskeys(), "GET", "/api/passkeys"],
     ["a passkey's removal", () => removePasskey("abc"), "DELETE", "/api/passkeys/abc"],
   ])("sends %s to its route", async (_, call, method, path) => {

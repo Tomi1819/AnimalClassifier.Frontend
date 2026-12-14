@@ -1,4 +1,4 @@
-import { changeName, getProfile } from "../auth/account.js";
+import { changeName } from "../auth/account.js";
 import { hideMessage, showError, showProgress, showSuccess } from "../shared/feedback.js";
 import { initSetting } from "./setting.js";
 
@@ -6,8 +6,10 @@ const CHANGED_MESSAGE = "Your name has been changed.";
 
 /**
  * Shows the name the account goes by and lets the user change it.
+ *
+ * @param profile a promise of the account's profile, as `getProfile` gives it.
  */
-export async function initNameSection() {
+export async function initNameSection(profile) {
   const section = collectSectionElements();
 
   const setting = initSetting(section.row, {
@@ -28,7 +30,7 @@ export async function initNameSection() {
     await submit(section, setting);
   });
 
-  await showCurrentName(section);
+  await showCurrentName(section, profile);
 }
 
 function collectSectionElements() {
@@ -42,9 +44,9 @@ function collectSectionElements() {
   };
 }
 
-async function showCurrentName(section) {
+async function showCurrentName(section, profile) {
   try {
-    const { fullName } = await getProfile();
+    const { fullName } = await profile;
     showName(section, fullName);
   } catch (error) {
     console.error("Could not load the profile:", error);
