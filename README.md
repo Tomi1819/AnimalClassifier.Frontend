@@ -344,6 +344,7 @@ src/
   api/feedback.js         Giving, listing and withdrawing feedback, and the animals the model knows
   auth/session.js         Token storage and the page guard
   auth/authentication.js  Registering, signing in and resetting a password
+  auth/emailed-link.js    Reads the address and token of an emailed link
   auth/passkeys.js        WebAuthn ceremonies, one function each
   auth/account.js         Account changes that keep this session going
   account/setting.js      A settings row that opens in place
