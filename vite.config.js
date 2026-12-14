@@ -19,6 +19,7 @@ export default defineConfig({
         register: resolve(import.meta.dirname, "pages/register.html"),
         forgotPassword: resolve(import.meta.dirname, "pages/forgot-password.html"),
         resetPassword: resolve(import.meta.dirname, "pages/reset-password.html"),
+        confirmEmail: resolve(import.meta.dirname, "pages/confirm-email.html"),
         dashboard: resolve(import.meta.dirname, "pages/dashboard.html"),
         search: resolve(import.meta.dirname, "pages/search.html"),
         statistics: resolve(import.meta.dirname, "pages/statistics.html"),

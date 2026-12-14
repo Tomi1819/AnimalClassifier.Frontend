@@ -4,10 +4,12 @@ const REGISTER_PATH = "/api/auth/register";
 const SIGN_IN_PATH = "/api/auth/login";
 const FORGOT_PASSWORD_PATH = "/api/auth/forgot-password";
 const RESET_PASSWORD_PATH = "/api/auth/reset-password";
+const CONFIRM_EMAIL_PATH = "/api/auth/confirm-email";
 
 /**
- * Creates an account. Nobody is signed in by it: the user does that next, with
- * the password they have just chosen.
+ * Creates an account, which the backend then emails a link to confirm its
+ * address. Nobody is signed in by it: the user does that next, with the
+ * password they have just chosen.
  */
 export function register(fullName, email, password) {
   return post(REGISTER_PATH, { fullName, email, password });
@@ -40,6 +42,16 @@ export function requestPasswordReset(email) {
  */
 export function resetPassword(email, token, newPassword) {
   return post(RESET_PASSWORD_PATH, { email, token, newPassword });
+}
+
+/**
+ * Confirms that an account's email belongs to its owner, using the address and
+ * the token an emailed link carries. Nobody is signed in by it.
+ *
+ * @returns `{ message }` confirming it.
+ */
+export function confirmEmail(email, token) {
+  return post(CONFIRM_EMAIL_PATH, { email, token });
 }
 
 function post(path, body) {
