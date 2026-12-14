@@ -23,7 +23,7 @@
     </header>
 
     <main class="auth">
-      <section class="auth-card">
+      <section id="registerCard" class="auth-card">
         <p class="eyebrow">Create account</p>
         <h1>Create your account</h1>
         <p class="auth-card__subtitle">
@@ -123,6 +123,25 @@
 
         <p class="auth-card__switch">
           Already have an account? <a href="login.html">Sign in</a>
+        </p>
+      </section>
+
+      <!-- Takes the place of the card above once the account is created. -->
+      <section id="registeredCard" class="auth-card" hidden>
+        <p class="eyebrow">Account created</p>
+        <!-- Focusable from script only, so that a screen reader starts here. -->
+        <h1 id="registeredTitle" tabindex="-1">Check your inbox</h1>
+        <p class="auth-card__subtitle">
+          We are emailing a link to <strong id="registeredEmail"></strong>.
+          Open it to confirm that the address is yours.
+        </p>
+        <p class="auth-card__subtitle">
+          Nothing there? Look in your spam folder, or sign in and ask for
+          another link on your account page.
+        </p>
+
+        <p class="auth-card__switch">
+          No need to wait for it. <a href="login.html">Sign in</a>
         </p>
       </section>
     </main>

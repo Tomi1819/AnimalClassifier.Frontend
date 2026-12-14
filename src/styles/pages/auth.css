@@ -1,4 +1,4 @@
-/* The sign-in, register and password reset pages. */
+/* The sign-in, register, password reset and email confirmation pages. */
 
 /* Overrides the card treatment `main` carries, which the auth card, rather
    than the page, now provides. Centred in what the fixed navigation leaves. */
@@ -34,11 +34,22 @@
   margin-bottom: 8px;
 }
 
+/* Focused only to tell a screen reader that the card has changed. */
+.auth-card h1:focus {
+  outline: none;
+}
+
 .auth-card__subtitle {
   color: var(--ink-muted);
   font-size: 0.98rem;
   line-height: 1.55;
   margin-bottom: 26px;
+}
+
+/* An address has nowhere to break, and can be wider than the card. */
+.auth-card__subtitle strong {
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 /* --- Fields --------------------------------------------------------------- */
