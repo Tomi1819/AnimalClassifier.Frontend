@@ -1,7 +1,6 @@
 import { register } from "../auth/authentication.js";
-import { hideMessage, showError, showProgress } from "../shared/feedback.js";
+import { showError, showProgress } from "../shared/feedback.js";
 import { initPage } from "../shared/page.js";
-import { LOGIN_PAGE } from "../shared/pages.js";
 import { initPasswordToggles } from "../shared/password-toggle.js";
 
 initPage();
@@ -25,17 +24,24 @@ form.addEventListener("submit", async (event) => {
 
   try {
     await register(fullName, email, password);
-
-    hideMessage(formMessage);
-    window.location.href = LOGIN_PAGE;
+    showRegistered(email);
   } catch (error) {
     console.error("Registration failed:", error);
     // The error already explains itself, whether it is the backend rejecting
     // the details or the server being unreachable.
     showError(formMessage, error.message);
-
-    // Enabled again only on failure, so that it cannot be pressed while the
-    // browser is leaving the page.
     submitButton.disabled = false;
   }
 });
+
+/**
+ * Says where the confirmation link is going, so that a mistyped address can be
+ * noticed while the user still has it in mind.
+ */
+function showRegistered(email) {
+  document.getElementById("registeredEmail").textContent = email;
+
+  document.getElementById("registerCard").hidden = true;
+  document.getElementById("registeredCard").hidden = false;
+  document.getElementById("registeredTitle").focus();
+}

@@ -83,6 +83,26 @@
 
               <p id="nameMessage" class="message" hidden></p>
             </li>
+
+            <li class="setting" id="emailSetting">
+              <div class="setting__head">
+                <div class="setting__text">
+                  <h3 class="setting__label">Email</h3>
+                  <!-- src/account/email-section.js says here whether it is
+                       confirmed once the profile has loaded. -->
+                  <p class="setting__summary" id="emailSummary">
+                    Where password resets and security alerts are sent.
+                  </p>
+                </div>
+                <!-- Revealed only for an email still to confirm. A single
+                     action, so there is no panel to open. -->
+                <button id="resendConfirmation" class="btn-ghost" type="button" hidden>
+                  Send a new link
+                </button>
+              </div>
+
+              <p id="emailMessage" class="message" hidden></p>
+            </li>
           </ul>
         </section>
 

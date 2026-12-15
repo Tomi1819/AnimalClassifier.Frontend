@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Blocking on purpose: it sets the theme before the first paint. -->
+    <script src="/theme-init.js"></script>
+    <!-- The address of this page carries the confirmation token, and a referrer
+         would hand it to whatever the page happens to load. -->
+    <meta name="referrer" content="no-referrer" />
+    <title>Confirm your email - Animal Classifier</title>
+    <link rel="stylesheet" href="/src/styles/main.css" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/phone-icon.png" />
+  </head>
+  <body class="auth-page">
+    <header>
+      <nav>
+        <a class="logo" href="/">
+          <span class="logo__mark"><img src="/logo-mark.svg" alt="" /></span>
+          <span class="logo__name">Animal <span class="logo__accent">Classifier</span></span>
+        </a>
+        <!-- Populated by src/shared/nav.js, which varies the links by session. -->
+        <ul id="navLinks"></ul>
+      </nav>
+    </header>
+
+    <main class="auth">
+      <section class="auth-card">
+        <p class="eyebrow">Confirm email</p>
+        <h1>Confirm your email</h1>
+
+        <form id="confirmEmailForm">
+          <p class="auth-card__subtitle">
+            <!-- Filled in by src/pages/confirm-email.js from the link. -->
+            Press the button to confirm that <strong id="linkEmail"></strong> is
+            the email of your account.
+          </p>
+
+          <button class="btn" type="submit">Confirm my email</button>
+        </form>
+
+        <p id="formMessage" class="message" hidden></p>
+
+        <p id="newLinkHint" class="auth-card__switch">
+          Need a new link? <a href="account.html">Ask on your account page</a>
+        </p>
+        <!-- Takes the place of the hint above once the email is confirmed. The
+             dashboard sends whoever is not signed in to do that first. -->
+        <p id="confirmedHint" class="auth-card__switch" hidden>
+          All done. <a href="dashboard.html">Go to your dashboard</a>
+        </p>
+      </section>
+    </main>
+
+    <script type="module" src="/src/pages/confirm-email.js"></script>
+  </body>
+</html>

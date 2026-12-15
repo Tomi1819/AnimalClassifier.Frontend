@@ -2,6 +2,7 @@ import { apiDownload, apiFetch } from "../api/client.js";
 import { clearSession, setSession } from "./session.js";
 
 const ACCOUNT_PATH = "/api/account";
+const RESEND_CONFIRMATION_EMAIL_PATH = "/api/account/resend-confirmation-email";
 const CHANGE_NAME_PATH = "/api/account/name";
 const PASSWORD_PATH = "/api/account/password";
 const SIGN_OUT_OTHER_SESSIONS_PATH = "/api/account/sign-out-other-sessions";
@@ -15,6 +16,16 @@ const EXPORT_DATA_PATH = "/api/account/export";
  */
 export function getProfile() {
   return apiFetch(ACCOUNT_PATH);
+}
+
+/**
+ * Asks for another link to confirm the signed-in user's email, for one whose
+ * first went astray or ran out.
+ *
+ * @returns `{ message }` saying that it is on its way.
+ */
+export function resendConfirmationEmail() {
+  return apiFetch(RESEND_CONFIRMATION_EMAIL_PATH, { method: "POST" });
 }
 
 /**

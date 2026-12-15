@@ -1,11 +1,10 @@
 import { resetPassword } from "../auth/authentication.js";
+import { INCOMPLETE_LINK_MESSAGE, readEmailedLink } from "../auth/emailed-link.js";
 import { showError, showProgress, showSuccess } from "../shared/feedback.js";
 import { initPage } from "../shared/page.js";
 import { LOGIN_PAGE } from "../shared/pages.js";
 import { initPasswordToggles } from "../shared/password-toggle.js";
 
-const INCOMPLETE_LINK_MESSAGE =
-  "This link is incomplete. Please ask for a new one.";
 const MISMATCH_MESSAGE = "The two passwords do not match.";
 
 // Long enough to read what happened, short enough not to feel stuck.
@@ -18,7 +17,7 @@ const form = document.getElementById("resetPasswordForm");
 const formMessage = document.getElementById("formMessage");
 const submitButton = form.querySelector('[type="submit"]');
 
-const link = readLink();
+const link = readEmailedLink();
 
 if (link === null) {
   form.hidden = true;
@@ -61,21 +60,3 @@ form.addEventListener("submit", async (event) => {
     submitButton.disabled = false;
   }
 });
-
-/**
- * Reads the address and the token out of the link, then takes them back out
- * of the address bar. The token is a credential for as long as it lives, and
- * leaving it there would put it in the browser's history and in any URL the
- * user copies out of it.
- *
- * @returns the pair, or null when the link arrived without them.
- */
-function readLink() {
-  const parameters = new URLSearchParams(window.location.search);
-  const email = parameters.get("email");
-  const token = parameters.get("token");
-
-  window.history.replaceState(null, "", window.location.pathname);
-
-  return email && token ? { email, token } : null;
-}
