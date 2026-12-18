@@ -10,8 +10,8 @@ const SESSION_EXPIRED_MESSAGE = "Your session has ended. Please sign in again.";
 const UNAUTHORIZED_STATUS = 401;
 
 // A proxy in front of the backend reports it as unreachable with one of these,
-// and sends no body explaining them. The Vite dev proxy answers 502 this way
-// whenever the backend is not running.
+// and sends no message of the backend's with them. The Vite dev proxy answers
+// 502 this way whenever the backend is not running.
 const GATEWAY_ERROR_STATUSES = new Set([502, 503, 504]);
 
 // The status reported for a request that never produced a response at all.
@@ -92,8 +92,11 @@ async function sendAuthorizedRequest(path, { headers, ...options } = {}) {
     headers: { ...authorization, ...contentTypeHeader(options.body), ...headers },
   });
 
+  // The backend answers 503 itself when it cannot take a request on just now,
+  // and says why. Only an answer without its message is a proxy's.
   if (GATEWAY_ERROR_STATUSES.has(response.status)) {
-    throw new NetworkError(response.status);
+    const message = await readBackendMessage(response);
+    throw message === null ? new NetworkError(response.status) : new ApiError(message, response.status);
   }
 
   // Only a token that was actually sent can have been rejected. Without one, a
@@ -139,6 +142,17 @@ function authorizationHeader() {
 // FormData bodies must keep the boundary the browser generates for them.
 function contentTypeHeader(body) {
   return body instanceof FormData ? {} : { "Content-Type": "application/json" };
+}
+
+// The message the backend explains a failure with, or null for an answer that
+// came from something in front of it, such as an empty body or an error page.
+async function readBackendMessage(response) {
+  try {
+    const { message } = JSON.parse(await response.text());
+    return typeof message === "string" ? message : null;
+  } catch {
+    return null;
+  }
 }
 
 // The backend answers every failure with { message }. Anything in front of it,

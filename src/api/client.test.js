@@ -40,6 +40,25 @@ describe("apiFetch", () => {
     await expect(apiFetch("/api/statistics/total")).rejects.toBeInstanceOf(NetworkError);
   });
 
+  // Cloudflare answers with a page of its own when it cannot reach the site.
+  it("reports a gateway error page as an unreachable server", async () => {
+    respondWith(new Response("<html>Bad gateway</html>", { status: 503 }));
+
+    await expect(apiFetch("/api/statistics/total")).rejects.toBeInstanceOf(NetworkError);
+  });
+
+  // The backend's own 503, such as when too many uploads are waiting, says
+  // what to do about it.
+  it("throws the backend's message for a 503 of its own", async () => {
+    respondWith(new Response(JSON.stringify({ message: "Too many uploads are waiting." }), { status: 503 }));
+
+    const error = await apiFetch("/api/recognitions/images").catch((caught) => caught);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.message).toBe("Too many uploads are waiting.");
+    expect(error.status).toBe(503);
+  });
+
   it("reports a request that never reached the server as an unreachable one", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
 
