@@ -117,11 +117,14 @@ The backend emails each new account a link to `pages/confirm-email.html`,
 carrying the address and a token. The page confirms the email once its button
 is pressed rather than as it opens, since mail scanners open the links in a
 message too. `readEmailedLink` in `src/auth/emailed-link.js`, which the password
-reset page shares, takes the two out of the address bar as it reads them.
+reset page shares, takes the two out of the address bar as it reads them, and
+keeps them with the tab's entry in its history instead, so that a reload still
+finds them.
 
 Signing in does not wait for it. The register page says where the link is
 going, and the account page's "Email" row says whether the email is confirmed
-and, until it is, sends another link.
+and, until it is, sends a link. Should the backend refuse because the email
+was confirmed elsewhere since, the row checks again and says so.
 
 ## 🔑 Changing the password
 
