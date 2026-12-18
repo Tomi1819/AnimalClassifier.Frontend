@@ -28,4 +28,21 @@ describe("an emailed link", () => {
 
     expect(readEmailedLink()).toBeNull();
   });
+
+  // The address no longer carries the link by then.
+  it("is read again when the page is reloaded", () => {
+    openAt("?email=jane%40example.com&token=abc");
+    readEmailedLink();
+
+    expect(readEmailedLink()).toEqual({ email: "jane@example.com", token: "abc" });
+  });
+
+  it("gives way to a link cut short that the tab opens next", () => {
+    openAt("?email=jane%40example.com&token=abc");
+    readEmailedLink();
+
+    window.history.replaceState(window.history.state, "", `${PAGE}?email=john%40example.com`);
+
+    expect(readEmailedLink()).toBeNull();
+  });
 });
