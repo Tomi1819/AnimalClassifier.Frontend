@@ -2,15 +2,20 @@ import { DASHBOARD_PAGE, LOGIN_PAGE } from "../shared/pages.js";
 
 const TOKEN_KEY = "token";
 const ROLES_KEY = "roles";
+const EMAIL_CONFIRMED_KEY = "emailConfirmed";
 const ADMIN_ROLE = "Admin";
 const MILLISECONDS_PER_SECOND = 1000;
 
-// The backend writes .NET's ClaimTypes.Email without mapping it to the short
-// JWT name, so the long form is the one it sends; the short one is the
-// standard, and is read first in case that changes.
+// The backend writes .NET's claim types without mapping them to the short JWT
+// names, so the long forms are the ones it sends; the short ones are the
+// standard, and are read first in case that changes.
 const EMAIL_CLAIMS = [
   "email",
   "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress",
+];
+const USER_ID_CLAIMS = [
+  "nameid",
+  "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier",
 ];
 
 // Set once a guarded page has been let in. See isSessionRequired.
@@ -46,6 +51,7 @@ export function clearSession() {
   withStorage(() => {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(ROLES_KEY);
+    localStorage.removeItem(EMAIL_CONFIRMED_KEY);
   });
 }
 
@@ -67,14 +73,36 @@ export function isAdmin() {
  * @returns the email, or null when no one is signed in or the token has none.
  */
 export function getUserEmail() {
-  const token = getToken();
-  if (token === null) {
-    return null;
+  return readSignedInClaim(EMAIL_CLAIMS);
+}
+
+/**
+ * Whether the signed-in user's email is confirmed, as the backend last said.
+ *
+ * It is kept with the account it was said of, so that another account signed
+ * in on the same browser starts without an answer rather than with this one's.
+ *
+ * @returns true or false, or null when nothing has been heard yet for the
+ *   account signed in now.
+ */
+export function getEmailConfirmed() {
+  const userId = readSignedInClaim(USER_ID_CLAIMS);
+  const stored = readStoredJson(EMAIL_CONFIRMED_KEY);
+
+  return userId !== null && stored?.userId === userId ? stored.confirmed === true : null;
+}
+
+/**
+ * Keeps what the backend said about the signed-in user's email until the
+ * session ends.
+ */
+export function setEmailConfirmed(confirmed) {
+  const userId = readSignedInClaim(USER_ID_CLAIMS);
+  if (userId === null) {
+    return;
   }
 
-  const claims = readClaims(token);
-  const email = EMAIL_CLAIMS.map((claim) => claims?.[claim]).find(Boolean);
-  return email ?? null;
+  withStorage(() => localStorage.setItem(EMAIL_CONFIRMED_KEY, JSON.stringify({ userId, confirmed })));
 }
 
 /**
@@ -144,6 +172,26 @@ function readToken() {
 
 function readRoles() {
   return JSON.parse(withStorage(() => localStorage.getItem(ROLES_KEY)) ?? "[]");
+}
+
+// Edited by hand or left by an older version of the page, a value that does
+// not parse counts as none at all.
+function readStoredJson(key) {
+  try {
+    return JSON.parse(withStorage(() => localStorage.getItem(key)) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+function readSignedInClaim(names) {
+  const token = getToken();
+  if (token === null) {
+    return null;
+  }
+
+  const claims = readClaims(token);
+  return names.map((name) => claims?.[name]).find(Boolean) ?? null;
 }
 
 // Storage throws rather than returning nothing when a browser blocks it, which
