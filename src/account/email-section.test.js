@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import accountPage from "../../pages/account.html?raw";
 import { getProfile, resendConfirmationEmail } from "../auth/account.js";
+import { EMAIL_STATUS_EVENT } from "../auth/email-status.js";
 import { initEmailSection } from "./email-section.js";
 
 vi.mock("../auth/account.js", () => ({ getProfile: vi.fn(), resendConfirmationEmail: vi.fn() }));
@@ -63,6 +64,16 @@ describe("the account page's email", () => {
     await vi.waitFor(() => expect(resendButton().hidden).toBe(true));
     expect(element("emailSummary").textContent).toMatch(/^Confirmed/);
     expect(element("emailMessage").hidden).toBe(true);
+  });
+
+  // The account menu does not ask on this page, so the row tells it.
+  it("tells the page what it heard", async () => {
+    const heard = vi.fn();
+    window.addEventListener(EMAIL_STATUS_EVENT, (event) => heard(event.detail.confirmed), { once: true });
+
+    await initEmailSection(Promise.resolve({ emailConfirmed: false }));
+
+    expect(heard).toHaveBeenCalledWith(false);
   });
 
   it("claims nothing when the profile could not be loaded", async () => {
