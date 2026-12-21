@@ -1,4 +1,5 @@
-import { clearSession } from "../auth/session.js";
+import { checkEmailConfirmed, EMAIL_STATUS_EVENT } from "../auth/email-status.js";
+import { clearSession, getEmailConfirmed, isSessionRequired } from "../auth/session.js";
 import { initDisclosure } from "./disclosure.js";
 import { svgIcon } from "./icons.js";
 import { ACCOUNT_PAGE, ADMIN_PAGE, FEEDBACK_PAGE, HOME_PAGE } from "./pages.js";
@@ -7,6 +8,9 @@ import { createThemeSwitch } from "./theme-switch.js";
 
 const PANEL_ID = "accountMenu";
 const TOGGLE_LABEL = "Account and settings";
+const TOGGLE_LABEL_WITH_REMINDER = "Account and settings, email not confirmed";
+const REMINDER_HINT = "Confirm your email";
+const REMINDER_CLASS = "account-menu--remind";
 
 const UNKNOWN_EMAIL = "Signed in";
 
@@ -49,7 +53,50 @@ export function createAccountMenu() {
   const menu = document.createElement("div");
   menu.className = "account-menu";
   menu.append(toggle, panel);
+
+  remindOfUnconfirmedEmail(menu, toggle, panel.querySelector(`a[href="${ACCOUNT_PAGE}"]`));
   return menu;
+}
+
+/**
+ * Puts a dot on the button, and on the Account row it leads to, for as long as
+ * the email is not confirmed. The row also says why, and leads to the account
+ * page's Email row, which sends the link.
+ *
+ * It starts from what the backend last said for this account, and follows
+ * what the page learns after. It asks the backend itself only on a page that
+ * needs a session; the account page asks for the profile anyway, and reports it.
+ */
+function remindOfUnconfirmedEmail(menu, toggle, accountLink) {
+  toggle.append(createDot());
+  accountLink.querySelector(".account-menu__badge").append(createDot());
+  accountLink.dataset.emailReminder = "";
+
+  const show = (confirmed) => {
+    // An answer not yet heard reminds of nothing, rather than of something
+    // the email may well not need.
+    const remind = confirmed === false;
+
+    menu.classList.toggle(REMINDER_CLASS, remind);
+    toggle.setAttribute("aria-label", remind ? TOGGLE_LABEL_WITH_REMINDER : TOGGLE_LABEL);
+    accountLink.querySelector(".account-menu__hint").textContent = remind ? REMINDER_HINT : ACCOUNT_ITEM.hint;
+  };
+
+  show(getEmailConfirmed());
+  window.addEventListener(EMAIL_STATUS_EVENT, (event) => show(event.detail.confirmed));
+
+  if (isSessionRequired() && !isCurrentPage(ACCOUNT_PAGE)) {
+    checkEmailConfirmed();
+  }
+}
+
+// Only seen; the button's label and the row's hint are what a screen reader
+// reads instead.
+function createDot() {
+  const dot = document.createElement("span");
+  dot.className = "account-menu__dot";
+  dot.setAttribute("aria-hidden", "true");
+  return dot;
 }
 
 function createToggle(holdsCurrentPage) {

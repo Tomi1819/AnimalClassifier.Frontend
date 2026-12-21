@@ -54,6 +54,7 @@
   height: 42px;
   justify-content: center;
   padding: 0;
+  position: relative;
   width: 42px;
 }
 
@@ -204,6 +205,7 @@
   flex-shrink: 0;
   height: 36px;
   place-items: center;
+  position: relative;
   transition: background-color 0.15s ease;
   width: 36px;
 }
@@ -264,6 +266,30 @@
 
 .account-menu__item--danger:hover .account-menu__label {
   color: var(--error-color);
+}
+
+/* The reminder that the email is not confirmed yet: a dot on the button's
+   corner and on the Account row's badge. The ring in the surface's colour
+   keeps it apart from whatever it sits on. */
+.account-menu__dot {
+  background: var(--attention);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--surface);
+  display: none;
+  height: 10px;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 10px;
+}
+
+.account-menu--remind .account-menu__dot {
+  display: block;
+}
+
+.account-menu--remind [data-email-reminder] .account-menu__hint {
+  color: var(--warning-color);
+  font-weight: 600;
 }
 
 @keyframes menu-pop {
