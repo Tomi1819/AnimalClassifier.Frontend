@@ -11,6 +11,9 @@
   --warning-color: #92610a;
   --warning-bg: #fff8e6;
   --warning-border: #f5e0aa;
+  /* A dot asking for the user's attention, bright enough to be seen at its
+     size against the surface. */
+  --attention: #d97706;
   /* The fill behind white text on a button that cannot be taken back. Unlike
      --error-color, the dark theme keeps it, since a lighter red would lose
      the white text. */
@@ -69,6 +72,7 @@
   --warning-color: #f2c66b;
   --warning-bg: #33280f;
   --warning-border: #6a5220;
+  --attention: #f5a524;
 
   --canvas: #0b111a;
   --surface: #131b27;

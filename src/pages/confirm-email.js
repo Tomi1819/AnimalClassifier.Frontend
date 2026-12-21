@@ -1,5 +1,7 @@
 import { confirmEmail } from "../auth/authentication.js";
 import { INCOMPLETE_LINK_MESSAGE, readEmailedLink } from "../auth/emailed-link.js";
+import { reportEmailConfirmed } from "../auth/email-status.js";
+import { getUserEmail } from "../auth/session.js";
 import { showError, showProgress, showSuccess } from "../shared/feedback.js";
 import { initPage } from "../shared/page.js";
 
@@ -34,6 +36,10 @@ form.addEventListener("submit", async (event) => {
     showSuccess(formMessage, message);
     document.getElementById("newLinkHint").hidden = true;
     document.getElementById("confirmedHint").hidden = false;
+
+    if (isSignedInAs(link.email)) {
+      reportEmailConfirmed(true);
+    }
   } catch (error) {
     console.error("Confirming the email failed:", error);
     // The backend's message says when the link has expired. The button stays,
@@ -42,3 +48,9 @@ form.addEventListener("submit", async (event) => {
     submitButton.disabled = false;
   }
 });
+
+// The link can be opened in a browser signed in to another account, or to
+// none, whose menu has nothing to do with this email.
+function isSignedInAs(email) {
+  return getUserEmail()?.toLowerCase() === email.toLowerCase();
+}

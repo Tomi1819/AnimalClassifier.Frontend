@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import confirmEmailPage from "../../pages/confirm-email.html?raw";
 import { confirmEmail } from "../auth/authentication.js";
+import { clearSession, getEmailConfirmed, setSession } from "../auth/session.js";
+import { createUserToken } from "../test-support/tokens.js";
 
 vi.mock("../auth/authentication.js", () => ({ confirmEmail: vi.fn() }));
 vi.mock("../shared/page.js", () => ({ initPage: () => true }));
@@ -20,7 +22,10 @@ beforeEach(() => {
   document.body.innerHTML = confirmEmailPage;
 });
 
-afterEach(() => vi.resetAllMocks());
+afterEach(() => {
+  clearSession();
+  vi.resetAllMocks();
+});
 
 describe("the confirm email page", () => {
   // A mail scanner opens the link too, and must not confirm it.
@@ -42,6 +47,28 @@ describe("the confirm email page", () => {
     expect(element("confirmEmailForm").hidden).toBe(true);
     expect(element("newLinkHint").hidden).toBe(true);
     expect(element("confirmedHint").hidden).toBe(false);
+  });
+
+  // So that the account menu's reminder goes at once.
+  it("remembers the email as confirmed when it is the signed-in user's own", async () => {
+    setSession(createUserToken("jane-id", "Jane@Example.com"), []);
+    confirmEmail.mockResolvedValue({ message: "Your email is confirmed." });
+    await openWith("?email=jane%40example.com&token=abc");
+
+    submitButton().click();
+
+    await vi.waitFor(() => expect(getEmailConfirmed()).toBe(true));
+  });
+
+  it("leaves another signed-in account as it was", async () => {
+    setSession(createUserToken("john-id", "john@example.com"), []);
+    confirmEmail.mockResolvedValue({ message: "Your email is confirmed." });
+    await openWith("?email=jane%40example.com&token=abc");
+
+    submitButton().click();
+
+    await vi.waitFor(() => expect(element("confirmedHint").hidden).toBe(false));
+    expect(getEmailConfirmed()).toBeNull();
   });
 
   it("says why a link was refused, and where to ask for another", async () => {

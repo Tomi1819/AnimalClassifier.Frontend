@@ -1,4 +1,5 @@
 import { getProfile, resendConfirmationEmail } from "../auth/account.js";
+import { reportEmailConfirmed } from "../auth/email-status.js";
 import { hideMessage, showError, showProgress, showSuccess } from "../shared/feedback.js";
 
 const CONFIRMED_SUMMARY = "Confirmed. Password resets and security alerts are sent here.";
@@ -34,6 +35,9 @@ function collectSectionElements() {
 async function showWhetherConfirmed(section, profile) {
   try {
     const { emailConfirmed } = await profile;
+
+    // The account menu does not ask on this page, and follows what it hears.
+    reportEmailConfirmed(emailConfirmed);
 
     section.summary.textContent = emailConfirmed ? CONFIRMED_SUMMARY : UNCONFIRMED_SUMMARY;
     section.button.hidden = emailConfirmed;

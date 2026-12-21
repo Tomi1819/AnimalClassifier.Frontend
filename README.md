@@ -126,6 +126,16 @@ going, and the account page's "Email" row says whether the email is confirmed
 and, until it is, sends a link. Should the backend refuse because the email
 was confirmed elsewhere since, the row checks again and says so.
 
+Until then the account menu reminds the user: a dot on its button and on its
+Account row, whose hint reads "Confirm your email". `src/auth/email-status.js`
+asks the backend for the profile, and `session.js` keeps the answer with the
+session, for that account only. Once the answer is yes nothing is asked again,
+since an email cannot be changed. The menu asks only on a page that needs a
+session, as a refused token would otherwise send the user away from a page
+such as this one, and not on the account page, which loads the profile anyway.
+The account page and the confirm page report what they learn, so the dot goes
+as soon as the email is confirmed.
+
 ## 🔑 Changing the password
 
 The account page changes the password once the current one is confirmed. The
@@ -360,6 +370,7 @@ src/
   auth/session.js         Token storage and the page guard
   auth/authentication.js  Registering, signing in, confirming an email and resetting a password
   auth/emailed-link.js    Reads the address and token of an emailed link
+  auth/email-status.js    Whether the email is confirmed, for the account menu's reminder
   auth/passkeys.js        WebAuthn ceremonies, one function each
   auth/account.js         Account changes that keep this session going
   account/setting.js      A settings row that opens in place

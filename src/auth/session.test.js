@@ -1,11 +1,17 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { clearSession, getToken, getUserEmail, isAdmin, setSession } from "./session.js";
+import { createToken, createUserToken, EMAIL_CLAIM } from "../test-support/tokens.js";
+import {
+  clearSession,
+  getEmailConfirmed,
+  getToken,
+  getUserEmail,
+  isAdmin,
+  setEmailConfirmed,
+  setSession,
+} from "./session.js";
 
 const SECONDS_PER_HOUR = 3600;
-
-// The long form is the one the backend writes; see EMAIL_CLAIMS.
-const EMAIL_CLAIM = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress";
 
 afterEach(() => clearSession());
 
@@ -66,16 +72,57 @@ describe("isAdmin", () => {
   });
 });
 
-// Unsigned, which the frontend never checks; only the backend can.
-function createToken(claims) {
-  const encode = (value) =>
-    btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(value))))
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_")
-      .replace(/=+$/, "");
+describe("getEmailConfirmed", () => {
+  it("is null until the backend has said", () => {
+    setSession(createUserToken("jane-id", "jane@example.test"), []);
 
-  return `${encode({ alg: "none" })}.${encode(claims)}.`;
-}
+    expect(getEmailConfirmed()).toBeNull();
+  });
+
+  it("gives back what the backend said, either way", () => {
+    setSession(createUserToken("jane-id", "jane@example.test"), []);
+
+    setEmailConfirmed(false);
+    expect(getEmailConfirmed()).toBe(false);
+
+    setEmailConfirmed(true);
+    expect(getEmailConfirmed()).toBe(true);
+  });
+
+  // Signing in over another account's session, on a shared browser.
+  it("tells another account nothing of the one before", () => {
+    setSession(createUserToken("jane-id", "jane@example.test"), []);
+    setEmailConfirmed(true);
+
+    setSession(createUserToken("john-id", "john@example.test"), []);
+
+    expect(getEmailConfirmed()).toBeNull();
+  });
+
+  it("is forgotten with the session", () => {
+    setSession(createUserToken("jane-id", "jane@example.test"), []);
+    setEmailConfirmed(true);
+
+    clearSession();
+    setSession(createUserToken("jane-id", "jane@example.test"), []);
+
+    expect(getEmailConfirmed()).toBeNull();
+  });
+
+  it("is null when no one is signed in", () => {
+    setEmailConfirmed(true);
+
+    expect(getEmailConfirmed()).toBeNull();
+    expect(localStorage.length).toBe(0);
+  });
+
+  it("treats a value it cannot read as none", () => {
+    setSession(createUserToken("jane-id", "jane@example.test"), []);
+    localStorage.setItem("emailConfirmed", "{not json");
+
+    expect(getEmailConfirmed()).toBeNull();
+  });
+});
 
 function nowInSeconds() {
   return Math.floor(Date.now() / 1000);
