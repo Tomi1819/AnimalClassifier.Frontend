@@ -3,6 +3,7 @@ import { initResultCard } from "../dashboard/result-card.js";
 import { initUploadForms } from "../dashboard/upload-form.js";
 import { deleteAfterAsking } from "../recognition/deletion.js";
 import { showRecognition } from "../recognition/recognition-dialog.js";
+import { findRecognition } from "../recognition/recognition-mark.js";
 import { askToConfirm } from "../shared/confirm.js";
 import { hideMessage, showError } from "../shared/feedback.js";
 import { createHistoryCard, fromRecognition } from "../shared/history.js";
@@ -176,9 +177,8 @@ async function removeEntry(page, resultCard, recognition) {
 }
 
 function replaceHistoryCard(page, resultCard, recognition) {
-  page.historyList
-    .querySelector(`[data-recognition-id="${recognition.id}"]`)
-    ?.replaceWith(createEntry(page, resultCard, recognition));
+  const entry = findRecognition(recognition.id, page.historyList);
+  entry?.replaceWith(createEntry(page, resultCard, recognition));
 }
 
 // The note in place of an empty history, or the button that empties it.

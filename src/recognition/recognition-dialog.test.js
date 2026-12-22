@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { installDialogMethods } from "../test-support/dialog.js";
+import { markRecognition } from "./recognition-mark.js";
 import { createRecognitionView } from "./recognition-view.js";
 
 vi.mock("./recognition-view.js", () => ({ createRecognitionView: vi.fn() }));
@@ -9,6 +10,16 @@ const IMAGE = { id: 1, type: "image", url: "/badger", animal: "badger", date: "2
 const OTHER_IMAGE = { id: 2, type: "image", url: "/otter", animal: "otter", date: "2026-12-21T16:40:00Z" };
 
 const dialog = () => document.querySelector("dialog.recognition-dialog");
+
+function addButton(recognitionId) {
+  const button = document.createElement("button");
+  if (recognitionId !== undefined) {
+    markRecognition(button, recognitionId);
+  }
+
+  document.body.append(button);
+  return button;
+}
 
 let view;
 let viewOptions;
@@ -78,6 +89,31 @@ describe("showRecognition", () => {
 
     expect(second).toHaveBeenCalledWith(OTHER_IMAGE);
     expect(first).not.toHaveBeenCalled();
+  });
+
+  // Such as a history entry drawn again to show the feedback given.
+  it("returns the focus to what the page drew in place of what opened it", () => {
+    const opener = addButton(IMAGE.id);
+    opener.focus();
+    showRecognition(IMAGE);
+    const redrawn = document.createElement("button");
+    markRecognition(redrawn, IMAGE.id);
+    opener.replaceWith(redrawn);
+
+    dialog().close();
+
+    expect(document.activeElement).toBe(redrawn);
+  });
+
+  it("leaves the focus where the browser returned it", () => {
+    const opener = addButton();
+    addButton(IMAGE.id);
+    opener.focus();
+    showRecognition(IMAGE);
+
+    dialog().close();
+
+    expect(document.activeElement).toBe(opener);
   });
 
   it("closes before telling the page that the recognition was deleted", () => {

@@ -1,6 +1,7 @@
 import { closingOnBack } from "../shared/close-on-back.js";
 import { formatDate } from "../shared/format.js";
 import { svgIcon } from "../shared/icons.js";
+import { focusRecognition } from "./recognition-mark.js";
 import { createRecognitionView } from "./recognition-view.js";
 
 const CLOSE_LABEL = "Close";
@@ -15,7 +16,10 @@ let dialog = null;
  * with Escape, by clicking beside it, or with Back.
  *
  * It is a modal dialog, so the keyboard stays inside it while it is open, and
- * the browser returns focus to whatever opened it once it closes.
+ * the browser returns focus to whatever opened it once it closes. When the
+ * page has drawn that again in the meantime, such as to show the feedback
+ * given in the dialog, the focus goes to what took its place, which the page
+ * marks for the recognition with `markRecognition`.
  *
  * @param recognition as `fromRecognition` in `src/shared/history.js` gives it.
  * @param onFeedbackChange called with the recognition once the user gives,
@@ -30,8 +34,10 @@ export function showRecognition(recognition, { onFeedbackChange = () => {}, onDe
 }
 
 function build() {
-  // The page that opened it last, which it reports to.
+  // The page that opened it last, which it reports to, and the recognition it
+  // opened it for.
   let page = {};
+  let shownId = null;
 
   const element = document.createElement("dialog");
   element.className = "recognition-dialog";
@@ -68,7 +74,13 @@ function build() {
 
   // However it closes, a video in it stops, as it would otherwise still be
   // heard, and the lines still on their way are dropped.
-  element.addEventListener("close", () => view.hide());
+  element.addEventListener("close", () => {
+    view.hide();
+
+    if (isFocusLost(element)) {
+      focusRecognition(shownId);
+    }
+  });
 
   document.body.append(element);
   const open = closingOnBack(element);
@@ -76,6 +88,7 @@ function build() {
   return {
     show: (recognition, callbacks) => {
       page = callbacks;
+      shownId = recognition.id;
       // A video's animal heading is hidden, so the dialog names the
       // recognition itself.
       element.setAttribute("aria-label", `The ${recognition.animal} recognised ${formatDate(recognition.date)}`);
@@ -84,4 +97,12 @@ function build() {
       body.scrollTop = 0;
     },
   };
+}
+
+// Whether the browser found nothing to return the focus to, as what opened
+// the dialog has left the page. The focus is then on the page itself, or still
+// in the dialog, which is no longer shown.
+function isFocusLost(dialogElement) {
+  const focused = document.activeElement;
+  return !focused || focused === document.body || dialogElement.contains(focused);
 }
