@@ -15,3 +15,16 @@ export const COLLECTION_PAGE = "/pages/collection.html";
 export const ACCOUNT_PAGE = "/pages/account.html";
 export const ADMIN_PAGE = "/pages/admin.html";
 export const FEEDBACK_PAGE = "/pages/feedback.html";
+
+/**
+ * What the search page's address names the term to search for by, so that a
+ * page can link straight to an animal's images.
+ */
+export const SEARCH_TERM_PARAM = "q";
+
+/**
+ * The search page, opened at the user's images of one animal.
+ */
+export function animalSearchPage(animalName) {
+  return `${SEARCH_PAGE}?${SEARCH_TERM_PARAM}=${encodeURIComponent(animalName)}`;
+}

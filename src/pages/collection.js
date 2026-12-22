@@ -11,7 +11,7 @@ import { formatCalendarDate } from "../shared/format.js";
 import { svgIcon } from "../shared/icons.js";
 import { showImage } from "../shared/image-viewer.js";
 import { initPage, PAGE_ACCESS } from "../shared/page.js";
-import { DASHBOARD_PAGE, SEARCH_PAGE } from "../shared/pages.js";
+import { animalSearchPage, DASHBOARD_PAGE } from "../shared/pages.js";
 import { userTimeZone } from "../shared/time-zone.js";
 
 const count = new Intl.NumberFormat();
@@ -204,7 +204,7 @@ function createCardBody({ animalName, count: finds, dateFirstRecognized, imagePa
   // one has anything there to see.
   if (imagePath) {
     const link = createElement("a", "", animalName);
-    link.href = `${SEARCH_PAGE}?q=${encodeURIComponent(animalName)}`;
+    link.href = animalSearchPage(animalName);
     link.title = `View ${animalName} images`;
     name.append(link);
   } else {

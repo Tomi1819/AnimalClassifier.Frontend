@@ -3,6 +3,7 @@ import { searchAnimals } from "../api/recognitions.js";
 import { pluralize } from "../shared/format.js";
 import { showImage } from "../shared/image-viewer.js";
 import { initPage, PAGE_ACCESS } from "../shared/page.js";
+import { SEARCH_TERM_PARAM } from "../shared/pages.js";
 
 const NOT_FOUND_STATUS = 404;
 const SEARCH_DEBOUNCE_MS = 500;
@@ -10,8 +11,6 @@ const MIN_QUERY_LENGTH = 2;
 // Two full rows at the widest gallery layout; "Show more" reveals the rest.
 const INITIAL_IMAGES_PER_ANIMAL = 8;
 const MAX_SUGGESTIONS = 8;
-// Lets other pages link straight to an animal's images, as the statistics page does.
-const QUERY_PARAM = "q";
 
 const POPULAR_ANIMALS = [
   { name: "cat", icon: "🐱" },
@@ -42,7 +41,9 @@ if (initPage(PAGE_ACCESS.SIGNED_IN)) {
 }
 
 function searchFromAddress() {
-  const query = new URLSearchParams(window.location.search).get(QUERY_PARAM)?.trim();
+  // Other pages link straight to an animal's images, as the statistics page
+  // does.
+  const query = new URLSearchParams(window.location.search).get(SEARCH_TERM_PARAM)?.trim();
   if (query) {
     elements.searchInput.value = query;
     search(query);
