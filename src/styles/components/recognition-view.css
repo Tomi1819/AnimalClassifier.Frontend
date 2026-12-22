@@ -76,6 +76,10 @@
   margin: 18px 0 0;
 }
 
+.recognition-view__more a {
+  color: var(--brand-strong);
+}
+
 .recognition-view__extras {
   grid-column: 1 / -1;
 }
