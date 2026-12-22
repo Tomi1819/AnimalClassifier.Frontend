@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFeedbackPanel } from "../feedback/feedback-panel.js";
+import { deleteAfterAsking } from "./deletion.js";
 import { initRecognitionNote } from "./recognition-note.js";
 import { createRecognitionView } from "./recognition-view.js";
 
 vi.mock("../feedback/feedback-panel.js", () => ({ createFeedbackPanel: vi.fn() }));
+vi.mock("./deletion.js", () => ({ deleteAfterAsking: vi.fn() }));
 vi.mock("./recognition-note.js", () => ({ initRecognitionNote: vi.fn() }));
 
 const IMAGE = { id: 1, type: "image", url: "/badger", animal: "badger", score: 0.9 };
@@ -29,6 +31,11 @@ afterEach(() => vi.restoreAllMocks());
 function answerFeedback(nth, feedback) {
   createFeedbackPanel.mock.calls[nth][1].onChange(feedback);
 }
+
+const deleteButton = (view) =>
+  [...view.element.querySelectorAll("button")].find((button) => button.textContent.trim() === "Delete");
+
+const errorMessage = (view) => view.element.querySelector('[role="alert"]');
 
 describe("createRecognitionView", () => {
   // A hidden video plays on, and would still be heard.
@@ -86,5 +93,82 @@ describe("createRecognitionView", () => {
     answerFeedback(0, { verdict: "Correct" });
 
     expect(note.show).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleting from createRecognitionView", () => {
+  it("tells the page once the recognition shown is deleted", async () => {
+    deleteAfterAsking.mockResolvedValue(true);
+    const onDeleted = vi.fn();
+    const view = createRecognitionView({ onDeleted });
+    view.show(IMAGE);
+
+    deleteButton(view).click();
+
+    await vi.waitFor(() => expect(onDeleted).toHaveBeenCalledWith(IMAGE));
+    expect(deleteAfterAsking).toHaveBeenCalledWith(IMAGE);
+  });
+
+  it("tells the page nothing when the user does not agree", async () => {
+    const asked = Promise.withResolvers();
+    deleteAfterAsking.mockImplementation(() => {
+      asked.resolve();
+      return Promise.resolve(false);
+    });
+    const onDeleted = vi.fn();
+    const view = createRecognitionView({ onDeleted });
+    view.show(IMAGE);
+
+    deleteButton(view).click();
+    await asked.promise;
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(onDeleted).not.toHaveBeenCalled();
+  });
+
+  it("says why the recognition could not be deleted, until another is shown", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    deleteAfterAsking.mockRejectedValue(new Error("Cannot reach the server."));
+    const view = createRecognitionView();
+    view.show(IMAGE);
+
+    deleteButton(view).click();
+
+    await vi.waitFor(() => expect(errorMessage(view)?.textContent).toBe("Cannot reach the server."));
+    view.show(OTHER_IMAGE);
+    expect(errorMessage(view).hidden).toBe(true);
+  });
+
+  it("says nothing of a failure once the user has moved on to another recognition", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const deletion = Promise.withResolvers();
+    deleteAfterAsking.mockReturnValue(deletion.promise);
+    const view = createRecognitionView();
+    view.show(IMAGE);
+
+    deleteButton(view).click();
+    view.show(OTHER_IMAGE);
+    deletion.reject(new Error("Cannot reach the server."));
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(errorMessage(view)).toBeNull();
+  });
+
+  it("asks only once when pressed again while deleting", async () => {
+    const deletion = Promise.withResolvers();
+    let asked = 0;
+    deleteAfterAsking.mockImplementation(() => {
+      asked += 1;
+      return deletion.promise;
+    });
+    const view = createRecognitionView();
+    view.show(IMAGE);
+
+    deleteButton(view).click();
+    deleteButton(view).click();
+    deletion.resolve(false);
+    await deletion.promise;
+
+    expect(asked).toBe(1);
   });
 });

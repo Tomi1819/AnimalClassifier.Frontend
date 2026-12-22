@@ -1,7 +1,9 @@
 import { createFeedbackPanel } from "../feedback/feedback-panel.js";
+import { hideMessage, showError } from "../shared/feedback.js";
 import { formatDate } from "../shared/format.js";
 import { initAchievementNote } from "./achievement-note.js";
 import { initCollectionNote } from "./collection-note.js";
+import { deleteAfterAsking } from "./deletion.js";
 import { renderVideoBreakdown } from "./video-breakdown.js";
 
 const LOW_CONFIDENCE_THRESHOLD = 0.5;
@@ -14,14 +16,15 @@ const HIGH_CONFIDENCE_THRESHOLD = 0.75;
  *
  * @param onFeedbackChange called with the recognition once the user gives,
  *   changes or withdraws their feedback on it, which is then its `feedback`.
- * @param onDelete called with the recognition shown when the user asks to
- *   delete it. Deleting it is the caller's to do, as is hiding the view after.
+ * @param onDeleted called with the recognition once the user has deleted it,
+ *   which the view asks before doing. Hiding the view after is the caller's,
+ *   as is taking the recognition off the page.
  * @returns `element`, the view to place on the page, with `show(recognition,
  *   { animate })`, `hide()` and `isShowing(recognitionId)`. A result that has
  *   just arrived is shown animated; one loaded back appears settled, as it is
  *   not new.
  */
-export function createRecognitionView({ onFeedbackChange = () => {}, onDelete = () => {} } = {}) {
+export function createRecognitionView({ onFeedbackChange = () => {}, onDeleted = () => {} } = {}) {
   const view = build();
   const notes = [initCollectionNote(view.collectionSlot), initAchievementNote(view.achievementSlot)];
   let shown = null;
@@ -41,7 +44,32 @@ export function createRecognitionView({ onFeedbackChange = () => {}, onDelete = 
     }
   };
 
-  view.deleteButton.addEventListener("click", () => onDelete(shown));
+  // A failure is said in the view, unless the user has moved on from the
+  // recognition meanwhile. A second press while one is under way is ignored,
+  // as it would ask to delete what is already going.
+  let deleting = false;
+  view.deleteButton.addEventListener("click", async () => {
+    if (deleting) {
+      return;
+    }
+
+    const recognition = shown;
+    deleting = true;
+    hideMessage(view.status);
+
+    try {
+      if (await deleteAfterAsking(recognition)) {
+        onDeleted(recognition);
+      }
+    } catch (error) {
+      console.error("Could not delete the recognition:", error);
+      if (isShowing(recognition.id)) {
+        showError(view.status, error.message);
+      }
+    } finally {
+      deleting = false;
+    }
+  });
 
   return {
     element: view.root,
@@ -80,6 +108,7 @@ function build() {
           Delete
         </button>
       </div>
+      <p data-part="status" class="message" hidden></p>
       <h2 data-part="animal" class="recognition-view__animal"></h2>
 
       <div data-part="confidence" class="confidence">
@@ -123,6 +152,7 @@ function build() {
     image: part("image"),
     video: part("video"),
     deleteButton: part("delete"),
+    status: part("status"),
     predictedLabel: part("animal"),
     confidenceBlock: part("confidence"),
     predictionScore: part("score"),
@@ -147,6 +177,8 @@ function render(view, recognition, { animate, onFeedbackChange }) {
 
   view.dateRecognized.textContent = formatDate(recognition.date);
   view.videoStatsSlot.replaceChildren();
+  // Of the recognition shown before.
+  hideMessage(view.status);
 
   if (isVideo) {
     // A video has no single prediction, so the animal heading and the
