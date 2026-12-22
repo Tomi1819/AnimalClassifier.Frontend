@@ -88,9 +88,10 @@ export function deleteRecognition(recognitionId) {
  * own images. No other user's images are ever found.
  *
  * @param signal calls the search off, such as one a newer search replaces.
- * @returns a list of `{ animalName, count, imagePaths }`, where
- *   `count` is how many of the user's images the animal was recognised in, and
- *   `imagePaths` links to only the most recent of them, at most 12.
+ * @returns a list of `{ animalName, count, images }`, where `count` is how
+ *   many of the user's images the animal was recognised in, and `images` are
+ *   the recognitions of only the most recent of them, at most 12, each as
+ *   `uploadImage` gives one.
  * @throws {ApiError} with status 404 when no animal matches.
  */
 export function searchAnimals(term, signal) {
