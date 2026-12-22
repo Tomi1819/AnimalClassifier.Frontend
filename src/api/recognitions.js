@@ -149,9 +149,10 @@ export const FIND_STATUS = Object.freeze({
  *
  * @returns `{ knownCount, foundCount, animals }`, where each of the animals,
  *   in alphabetical order, is `{ animalName, count, dateFirstRecognized,
- *   imagePath }`. One not found yet has a `count` of 0 and no date, and
- *   `imagePath` links to the image that shows it best, or is null when the
- *   history holds none, as for one found only in videos.
+ *   bestImage }`. One not found yet has a `count` of 0 and no date, and
+ *   `bestImage` is the recognition of the image that shows it best, as an
+ *   upload's answer gives one, or null when the history holds none, as for one
+ *   found only in videos.
  */
 export function getCollection() {
   return apiFetch(COLLECTION_PATH);
