@@ -1,6 +1,7 @@
 import { createFeedbackPanel } from "../feedback/feedback-panel.js";
 import { hideMessage, showError } from "../shared/feedback.js";
 import { formatDate } from "../shared/format.js";
+import { showImage } from "../shared/image-viewer.js";
 import { initAchievementNote } from "./achievement-note.js";
 import { initCollectionNote } from "./collection-note.js";
 import { deleteAfterAsking } from "./deletion.js";
@@ -48,6 +49,10 @@ export function createRecognitionView({ onFeedbackChange = () => {}, onDeleted =
   // recognition meanwhile. A second press while one is under way is ignored,
   // as it would ask to delete what is already going.
   let deleting = false;
+  // The image is shown cropped to the space it has, so it opens whole, as
+  // large as the window allows.
+  view.zoomButton.addEventListener("click", () => showImage(view.image.src, shown.animal));
+
   view.deleteButton.addEventListener("click", async () => {
     if (deleting) {
       return;
@@ -95,7 +100,10 @@ function build() {
 
   root.innerHTML = `
     <div class="recognition-view__media">
-      <img data-part="image" src="" alt="Uploaded image" hidden />
+      <!-- The button names the image, so the image itself stays silent. -->
+      <button data-part="zoom" class="recognition-view__zoom" type="button" hidden>
+        <img data-part="image" src="" alt="" />
+      </button>
       <video data-part="video" controls hidden>
         Your browser does not support the video tag.
       </video>
@@ -149,6 +157,7 @@ function build() {
 
   return {
     root,
+    zoomButton: part("zoom"),
     image: part("image"),
     video: part("video"),
     deleteButton: part("delete"),
@@ -171,7 +180,7 @@ function render(view, recognition, { animate, onFeedbackChange }) {
 
   // Hiding a video does not stop it, and it would still be heard.
   view.video.pause();
-  view.image.hidden = isVideo;
+  view.zoomButton.hidden = isVideo;
   view.video.hidden = !isVideo;
   (isVideo ? view.video : view.image).src = recognition.url;
 
@@ -216,6 +225,7 @@ function renderFeedback(view, recognition, onFeedbackChange) {
 }
 
 function renderPrediction(view, recognition, animate) {
+  view.zoomButton.setAttribute("aria-label", `View the image of the ${recognition.animal} full size`);
   view.predictedLabel.textContent = recognition.animal;
   view.predictedLabel.hidden = false;
 

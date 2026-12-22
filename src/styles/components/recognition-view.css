@@ -18,6 +18,32 @@
   width: 100%;
 }
 
+/* The image, which opens whole when pressed. */
+.recognition-view__zoom {
+  background: none;
+  border-radius: 14px;
+  box-shadow: none;
+  cursor: zoom-in;
+  display: block;
+  padding: 0;
+}
+
+/* Overrides the lift and the ring every button has. */
+.recognition-view__zoom:hover {
+  background: none;
+  box-shadow: none;
+  transform: none;
+}
+
+.recognition-view__zoom:focus {
+  box-shadow: none;
+}
+
+.recognition-view__zoom:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
 /* The heading, with the way to delete the recognition beside it. */
 .recognition-view__head {
   align-items: center;

@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFeedbackPanel } from "../feedback/feedback-panel.js";
+import { showImage } from "../shared/image-viewer.js";
 import { deleteAfterAsking } from "./deletion.js";
 import { initRecognitionNote } from "./recognition-note.js";
 import { createRecognitionView } from "./recognition-view.js";
 
 vi.mock("../feedback/feedback-panel.js", () => ({ createFeedbackPanel: vi.fn() }));
+vi.mock("../shared/image-viewer.js", () => ({ showImage: vi.fn() }));
 vi.mock("./deletion.js", () => ({ deleteAfterAsking: vi.fn() }));
 vi.mock("./recognition-note.js", () => ({ initRecognitionNote: vi.fn() }));
 
@@ -36,6 +38,8 @@ const deleteButton = (view) =>
   [...view.element.querySelectorAll("button")].find((button) => button.textContent.trim() === "Delete");
 
 const errorMessage = (view) => view.element.querySelector('[role="alert"]');
+
+const zoomButton = (view) => view.element.querySelector('[aria-label*="full size"]');
 
 describe("createRecognitionView", () => {
   // A hidden video plays on, and would still be heard.
@@ -170,5 +174,32 @@ describe("deleting from createRecognitionView", () => {
     await deletion.promise;
 
     expect(asked).toBe(1);
+  });
+});
+
+describe("the image in createRecognitionView", () => {
+  it("opens full size when pressed", () => {
+    const view = createRecognitionView();
+    view.show(IMAGE);
+
+    zoomButton(view).click();
+
+    expect(showImage).toHaveBeenCalledWith(expect.stringContaining(IMAGE.url), IMAGE.animal);
+  });
+
+  it("names the animal it shows", () => {
+    const view = createRecognitionView();
+    view.show(IMAGE);
+
+    expect(zoomButton(view).getAttribute("aria-label")).toBe("View the image of the badger full size");
+  });
+
+  it("gives way to the video for a video", () => {
+    const view = createRecognitionView();
+    view.show(IMAGE);
+    view.show(VIDEO);
+
+    expect(zoomButton(view).hidden).toBe(true);
+    expect(view.element.querySelector("video").hidden).toBe(false);
   });
 });
