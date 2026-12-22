@@ -1,3 +1,4 @@
+import { closingOnBack } from "./close-on-back.js";
 import { svgIcon } from "./icons.js";
 
 const CLOSE_LABEL = "Close";
@@ -8,7 +9,7 @@ let elements = null;
 
 /**
  * Shows an image as large as the window allows, over the page, until the user
- * closes it with its button, with Escape, or by clicking beside it.
+ * closes it with its button, with Escape, by clicking beside it, or with Back.
  *
  * It is a modal dialog, so the keyboard stays inside it while it is open, and
  * the browser returns focus to whatever opened it once it closes.
@@ -17,11 +18,11 @@ let elements = null;
  * @param description what the image shows, for anyone who cannot see it.
  */
 export function showImage(source, description) {
-  const { dialog, image } = (elements ??= build());
+  const { image, open } = (elements ??= build());
 
   image.src = source;
   image.alt = description;
-  dialog.showModal();
+  open();
 }
 
 function build() {
@@ -50,5 +51,5 @@ function build() {
 
   document.body.append(dialog);
 
-  return { dialog, image: dialog.querySelector(".image-viewer__image") };
+  return { image: dialog.querySelector(".image-viewer__image"), open: closingOnBack(dialog) };
 }

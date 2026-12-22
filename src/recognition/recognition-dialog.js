@@ -1,3 +1,4 @@
+import { closingOnBack } from "../shared/close-on-back.js";
 import { formatDate } from "../shared/format.js";
 import { svgIcon } from "../shared/icons.js";
 import { createRecognitionView } from "./recognition-view.js";
@@ -11,7 +12,7 @@ let dialog = null;
 /**
  * Shows one of the signed-in user's recognitions in full over the page, as
  * `createRecognitionView` draws it, until the user closes it with its button,
- * with Escape, or by clicking beside it.
+ * with Escape, by clicking beside it, or with Back.
  *
  * It is a modal dialog, so the keyboard stays inside it while it is open, and
  * the browser returns focus to whatever opened it once it closes.
@@ -70,6 +71,7 @@ function build() {
   element.addEventListener("close", () => view.hide());
 
   document.body.append(element);
+  const open = closingOnBack(element);
 
   return {
     show: (recognition, callbacks) => {
@@ -78,7 +80,7 @@ function build() {
       // recognition itself.
       element.setAttribute("aria-label", `The ${recognition.animal} recognised ${formatDate(recognition.date)}`);
       view.show(recognition, { animate: false });
-      element.showModal();
+      open();
       body.scrollTop = 0;
     },
   };
