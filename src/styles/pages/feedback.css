@@ -18,7 +18,7 @@
 }
 
 /* The bare button rule gives every button the main one's look. */
-.feedback-item__zoom {
+.feedback-item__open {
   align-self: start;
   background: none;
   border-radius: var(--radius-md);
@@ -26,12 +26,12 @@
   padding: 0;
 }
 
-.feedback-item__zoom:hover {
+.feedback-item__open:hover {
   background: none;
   box-shadow: var(--shadow-md);
 }
 
-.feedback-item__zoom:focus-visible {
+.feedback-item__open:focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 2px;
 }

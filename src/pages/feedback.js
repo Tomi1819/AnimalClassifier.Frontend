@@ -1,14 +1,16 @@
-import { resolveUrl } from "../api/client.js";
 import { getFeedback } from "../api/feedback.js";
 import { createFeedbackPanel } from "../feedback/feedback-panel.js";
+import { showRecognition } from "../recognition/recognition-dialog.js";
+import { markRecognition } from "../recognition/recognition-mark.js";
 import { createElement } from "../shared/dom.js";
 import { hideMessage, showError } from "../shared/feedback.js";
 import { formatDate } from "../shared/format.js";
-import { showImage } from "../shared/image-viewer.js";
+import { fromRecognition } from "../shared/history.js";
 import { initPage, PAGE_ACCESS } from "../shared/page.js";
 import { renderPager } from "../shared/pager.js";
 
-// The page of feedback on screen, which withdrawing one reloads.
+// The page of feedback on screen, which withdrawing one, changing one in full
+// or deleting its recognition reloads.
 let feedbackPage = 1;
 
 if (initPage(PAGE_ACCESS.SIGNED_IN)) {
@@ -52,42 +54,49 @@ async function showFeedback(page, pageNumber) {
   renderPager(page.pager, result, (next) => showFeedback(page, next));
 }
 
-function createItem(page, { id, mediaPath, recognizedAnimal, predictionScore, dateRecognized, feedback }) {
-  const url = resolveUrl(mediaPath);
+function createItem(page, item) {
+  const recognition = fromRecognition(item);
+  const { id, url, animal, date, score, feedback } = recognition;
+  const reload = () => showFeedback(page, feedbackPage);
 
   const image = document.createElement("img");
   image.className = "feedback-item__image";
   image.src = url;
   image.alt = "";
 
-  const zoom = createElement("button", "feedback-item__zoom");
-  zoom.type = "button";
-  zoom.setAttribute("aria-label", `View the image of the ${recognizedAnimal} larger`);
-  zoom.append(image);
-  zoom.addEventListener("click", () => showImage(url, recognizedAnimal));
+  // The whole recognition, where it can also be deleted.
+  const open = createElement("button", "feedback-item__open");
+  open.type = "button";
+  open.setAttribute("aria-label", `Show the ${animal} recognised ${formatDate(date)}`);
+  open.append(image);
+  open.addEventListener("click", () =>
+    showRecognition(recognition, { onFeedbackChange: reload, onDeleted: reload }),
+  );
 
   const body = createElement("div", "feedback-item__body");
   body.append(
-    createElement("h3", "feedback-item__animal", recognizedAnimal),
-    createElement(
-      "p",
-      "feedback-item__meta",
-      `Recognised ${formatDate(dateRecognized)} · ${Math.round(predictionScore * 100)}% sure`,
-    ),
+    createElement("h3", "feedback-item__animal", animal),
+    createElement("p", "feedback-item__meta", `Recognised ${formatDate(date)} · ${Math.round(score * 100)}% sure`),
     createFeedbackPanel(
       { id, feedback },
       {
-        // A withdrawn feedback has nothing left to show here.
         onChange: (changed) => {
+          // So that the recognition opens in full with it.
+          recognition.feedback = changed;
+
+          // A withdrawn feedback has nothing left to show here.
           if (!changed) {
-            showFeedback(page, feedbackPage);
+            reload();
           }
         },
       },
     ),
   );
 
-  const item = createElement("li", "feedback-item");
-  item.append(zoom, body);
-  return item;
+  const entry = createElement("li", "feedback-item");
+  entry.append(open, body);
+  // The list is drawn again after a change in full, which the focus finds its
+  // way back to by it.
+  markRecognition(entry, id);
+  return entry;
 }

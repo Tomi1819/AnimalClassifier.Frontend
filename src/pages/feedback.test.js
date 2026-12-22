@@ -2,12 +2,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import feedbackPage from "../../pages/feedback.html?raw";
 import { getFeedback } from "../api/feedback.js";
+import { createFeedbackPanel } from "../feedback/feedback-panel.js";
+import { showRecognition } from "../recognition/recognition-dialog.js";
 
 vi.mock("../api/feedback.js", async (importOriginal) => ({ ...(await importOriginal()), getFeedback: vi.fn() }));
+vi.mock("../feedback/feedback-panel.js", () => ({ createFeedbackPanel: vi.fn() }));
+vi.mock("../recognition/recognition-dialog.js", () => ({ showRecognition: vi.fn() }));
 vi.mock("../shared/page.js", () => ({ initPage: () => true, PAGE_ACCESS: {} }));
 
 const element = (id) => document.getElementById(id);
 const nextButton = () => [...element("feedbackPager").querySelectorAll("button")].at(-1);
+const openButton = () => element("feedbackList").querySelector(".feedback-item__open");
 
 // One page of a list three pages long.
 const feedbackOn = (page, recognizedAnimal) => ({
@@ -30,6 +35,7 @@ beforeEach(async () => {
   vi.resetModules();
   vi.spyOn(console, "error").mockImplementation(() => {});
   document.body.innerHTML = feedbackPage;
+  createFeedbackPanel.mockImplementation(() => document.createElement("div"));
 
   getFeedback.mockResolvedValueOnce(feedbackOn(1, "otter"));
   await import("./feedback.js");
@@ -50,5 +56,36 @@ describe("the feedback page", () => {
 
     await vi.waitFor(() => expect(element("feedbackList").textContent).toContain("badger"));
     expect(element("feedbackStatus").hidden).toBe(true);
+  });
+});
+
+describe("the feedback page's images", () => {
+  it("open their recognition in full", () => {
+    openButton().click();
+
+    expect(showRecognition).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 1, type: "image", animal: "otter" }),
+      expect.any(Object),
+    );
+  });
+
+  it("open with the feedback changed beside them since", () => {
+    const changed = { verdict: "WrongAnimal", correctAnimal: "beaver", allowsTraining: false, reviewStatus: "Pending" };
+    const [, { onChange }] = createFeedbackPanel.mock.lastCall;
+    onChange(changed);
+
+    openButton().click();
+
+    expect(showRecognition.mock.lastCall[0].feedback).toEqual(changed);
+  });
+
+  it.each(["onFeedbackChange", "onDeleted"])("have the page loaded again after %s", async (callback) => {
+    getFeedback.mockResolvedValueOnce(feedbackOn(1, "badger"));
+    openButton().click();
+
+    showRecognition.mock.lastCall[1][callback]();
+
+    await vi.waitFor(() => expect(element("feedbackList").textContent).toContain("badger"));
+    expect(getFeedback).toHaveBeenLastCalledWith(1);
   });
 });
