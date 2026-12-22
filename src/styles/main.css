@@ -28,6 +28,7 @@
 @import "./components/button.css";
 @import "./components/recognition-view.css";
 @import "./components/result-card.css";
+@import "./components/recognition-dialog.css";
 @import "./components/collection-note.css";
 @import "./components/achievement-note.css";
 @import "./components/section-head.css";
