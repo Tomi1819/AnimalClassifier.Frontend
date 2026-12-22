@@ -243,7 +243,7 @@ collection: a first find, with how far the collection is and a link to it, an
 animal found already, or one the model was not sure enough of, which saying it
 was right adds. A video's result can only say that the model was not sure
 enough, as a video takes no feedback. `initCollectionNote` in
-`src/dashboard/collection-note.js` asks `GET /api/recognitions/{id}/find`
+`src/recognition/collection-note.js` asks `GET /api/recognitions/{id}/find`
 each time a result is shown and again once its feedback changes, and
 `describeFind` in `src/collection/find-text.js` words the answer. If the call
 fails, the result is shown without the line.
@@ -276,7 +276,7 @@ recognition earned: a level it took the user up to, and the badges it earned
 them, with a link to the collection page. As with the collection's line, it is asked
 for each time a result is shown and again once its feedback changes, and left
 out if the call fails. Both lines share `initRecognitionNote` in
-`src/dashboard/recognition-note.js`, which draws only the answer for the
+`src/recognition/recognition-note.js`, which draws only the answer for the
 recognition still shown.
 
 - `src/achievements/achievement-text.js` words the level, the badges and what a
@@ -376,7 +376,8 @@ src/
   account/setting.js      A settings row that opens in place
   account/                The account page's header and one module per setting
   admin/                  The admin page's table pieces and its feedback review
-  dashboard/              The dashboard's upload forms, result card, collection and achievement lines, and video breakdown
+  dashboard/              The dashboard's upload forms and result card
+  recognition/            A recognition's collection and achievement lines, and a video's breakdown
   feedback/               The panel that asks whether the model was right, and its wording
   collection/             Which of the collection's animals its filter shows, and what a find says
   achievements/           The level along the collection's bar, the badge cards, and their wording

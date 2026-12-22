@@ -2,11 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import dashboardPage from "../../pages/dashboard.html?raw";
 import { createFeedbackPanel } from "../feedback/feedback-panel.js";
-import { initRecognitionNote } from "./recognition-note.js";
+import { initRecognitionNote } from "../recognition/recognition-note.js";
 import { initResultCard } from "./result-card.js";
 
 vi.mock("../feedback/feedback-panel.js", () => ({ createFeedbackPanel: vi.fn() }));
-vi.mock("./recognition-note.js", () => ({ initRecognitionNote: vi.fn() }));
+vi.mock("../recognition/recognition-note.js", () => ({ initRecognitionNote: vi.fn() }));
 
 const IMAGE = { id: 1, type: "image", url: "/badger", animal: "badger", score: 0.9 };
 const OTHER_IMAGE = { id: 2, type: "image", url: "/otter", animal: "otter", score: 0.9 };

@@ -1,8 +1,8 @@
 import { createFeedbackPanel } from "../feedback/feedback-panel.js";
 import { formatDate } from "../shared/format.js";
-import { initAchievementNote } from "./achievement-note.js";
-import { initCollectionNote } from "./collection-note.js";
-import { renderVideoBreakdown } from "./video-breakdown.js";
+import { initAchievementNote } from "../recognition/achievement-note.js";
+import { initCollectionNote } from "../recognition/collection-note.js";
+import { renderVideoBreakdown } from "../recognition/video-breakdown.js";
 
 const LOW_CONFIDENCE_THRESHOLD = 0.5;
 const HIGH_CONFIDENCE_THRESHOLD = 0.75;
