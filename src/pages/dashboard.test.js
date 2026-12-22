@@ -2,15 +2,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import dashboardPage from "../../pages/dashboard.html?raw";
 import { clearHistory, deleteRecognition, getHistory } from "../api/recognitions.js";
+import { showRecognition } from "../recognition/recognition-dialog.js";
+
+const { resultCard } = vi.hoisted(() => ({
+  resultCard: { show: vi.fn(), hide: vi.fn(), isShowing: vi.fn() },
+}));
 
 vi.mock("../api/recognitions.js", () => ({
   clearHistory: vi.fn(),
   deleteRecognition: vi.fn(),
   getHistory: vi.fn(),
 }));
-vi.mock("../dashboard/result-card.js", () => ({
-  initResultCard: () => ({ show: vi.fn(), hide: vi.fn(), isShowing: () => false }),
-}));
+vi.mock("../dashboard/result-card.js", () => ({ initResultCard: () => resultCard }));
+vi.mock("../recognition/recognition-dialog.js", () => ({ showRecognition: vi.fn() }));
 vi.mock("../dashboard/upload-form.js", () => ({ initUploadForms: vi.fn() }));
 vi.mock("../shared/confirm.js", () => ({ askToConfirm: () => Promise.resolve(true) }));
 vi.mock("../shared/page.js", () => ({ initPage: () => true, PAGE_ACCESS: {} }));
@@ -128,5 +132,47 @@ describe("the dashboard's history", () => {
       await vi.waitFor(() => expect(getHistory).toHaveBeenCalledTimes(3));
       expect(getHistory).toHaveBeenLastCalledWith(1);
     });
+  });
+});
+
+describe("choosing an entry of the dashboard's history", () => {
+  const chooseEntry = () => entries()[0].querySelector('[aria-label^="Show"]').click();
+  const dialogOptions = () => showRecognition.mock.calls[0][1];
+
+  it("shows it in full over the page", async () => {
+    getHistory.mockResolvedValue(historyPage(1));
+    await import("./dashboard.js");
+
+    chooseEntry();
+
+    expect(showRecognition).toHaveBeenCalledWith(
+      expect.objectContaining({ id: RECOGNITION.id, animal: "badger" }),
+      expect.any(Object),
+    );
+  });
+
+  it("takes it out of the history once it is deleted there", async () => {
+    getHistory.mockResolvedValue(historyPage(1));
+    await import("./dashboard.js");
+    chooseEntry();
+
+    await dialogOptions().onDeleted({ id: RECOGNITION.id });
+
+    expect(getHistory).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows what the user says of it there in the result card too, when it shows it", async () => {
+    getHistory.mockResolvedValue(historyPage(1));
+    await import("./dashboard.js");
+    chooseEntry();
+    resultCard.isShowing.mockReturnValue(true);
+    resultCard.show.mockClear();
+
+    const [recognition] = showRecognition.mock.calls[0];
+    recognition.feedback = { verdict: "Correct" };
+    dialogOptions().onFeedbackChange(recognition);
+
+    expect(resultCard.show).toHaveBeenCalledWith(recognition, { animate: false });
+    expect(entries()[0].textContent).toContain("Correct");
   });
 });

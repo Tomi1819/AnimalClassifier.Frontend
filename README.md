@@ -209,8 +209,8 @@ on images alone.
 
 `createFeedbackPanel` in `src/feedback/feedback-panel.js` is the whole of it,
 and `src/feedback/feedback-text.js` words what was said. Every history card
-shows the answer too, and on the dashboard a card opens its entry in the result
-card again, which is how an older image gets its feedback. The feedback page,
+shows the answer too, and on the dashboard a card opens its entry in full over
+the page, which is how an older image gets its feedback. The feedback page,
 from the account menu, lists everything the user has said, to change or
 withdraw.
 

@@ -2,6 +2,7 @@ import { clearHistory, getHistory } from "../api/recognitions.js";
 import { initResultCard } from "../dashboard/result-card.js";
 import { initUploadForms } from "../dashboard/upload-form.js";
 import { deleteAfterAsking } from "../recognition/deletion.js";
+import { showRecognition } from "../recognition/recognition-dialog.js";
 import { askToConfirm } from "../shared/confirm.js";
 import { hideMessage, showError } from "../shared/feedback.js";
 import { createHistoryCard, fromRecognition } from "../shared/history.js";
@@ -45,7 +46,6 @@ function collectPageElements() {
   return {
     uploadStatus: document.getElementById("uploadStatus"),
     historyStatus: document.getElementById("historyStatus"),
-    resultSection: document.getElementById("resultSection"),
     historyList: document.getElementById("historyList"),
     historyEmpty: document.getElementById("historyEmpty"),
     historyPager: document.getElementById("historyPager"),
@@ -123,16 +123,28 @@ function renderHistoryPager(page, resultCard) {
   renderPager(page.historyPager, shownHistory, (next) => showHistory(page, resultCard, next));
 }
 
-// Choosing an entry shows it in the result card, which is where the user says
-// whether the model was right about it.
+// Choosing an entry shows it in full over the page, which is where the user
+// says whether the model was right about an older one. The result card keeps
+// the latest.
 function createEntry(page, resultCard, recognition) {
   return createHistoryCard(recognition, {
-    onSelect: () => {
-      resultCard.show(recognition, { animate: false });
-      page.resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
-    },
+    onSelect: () =>
+      showRecognition(recognition, {
+        onFeedbackChange: (changed) => showFeedbackChange(page, resultCard, changed),
+        onDeleted: (deleted) => removeEntry(page, resultCard, deleted),
+      }),
     onDelete: () => deleteEntry(page, resultCard, recognition),
   });
+}
+
+// What the user said in the dialog reaches the result card too, when it shows
+// the same recognition.
+function showFeedbackChange(page, resultCard, recognition) {
+  replaceHistoryCard(page, resultCard, recognition);
+
+  if (resultCard.isShowing(recognition.id)) {
+    resultCard.show(recognition, { animate: false });
+  }
 }
 
 // From the entry's own button in the history; the result card deletes what it
