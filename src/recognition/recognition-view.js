@@ -2,6 +2,7 @@ import { createFeedbackPanel } from "../feedback/feedback-panel.js";
 import { hideMessage, showError } from "../shared/feedback.js";
 import { formatDate } from "../shared/format.js";
 import { showImage } from "../shared/image-viewer.js";
+import { animalSearchPage } from "../shared/pages.js";
 import { initAchievementNote } from "./achievement-note.js";
 import { initCollectionNote } from "./collection-note.js";
 import { deleteAfterAsking } from "./deletion.js";
@@ -147,6 +148,12 @@ function build() {
 
       <!-- An image's recognition asks here whether the model was right. -->
       <div data-part="feedback"></div>
+
+      <!-- The search shows the user's other images of the animal, but no
+           videos, so only an image's recognition leads there. -->
+      <p data-part="more" class="recognition-view__more" hidden>
+        <a data-part="more-link"></a>
+      </p>
     </div>
 
     <!-- A video's frame and animal breakdown. -->
@@ -171,6 +178,8 @@ function build() {
     collectionSlot: part("collection"),
     achievementSlot: part("achievement"),
     feedbackSlot: part("feedback"),
+    more: part("more"),
+    moreLink: part("more-link"),
     videoStatsSlot: part("video-stats"),
   };
 }
@@ -188,6 +197,8 @@ function render(view, recognition, { animate, onFeedbackChange }) {
   view.videoStatsSlot.replaceChildren();
   // Of the recognition shown before.
   hideMessage(view.status);
+
+  view.more.hidden = isVideo;
 
   if (isVideo) {
     // A video has no single prediction, so the animal heading and the
@@ -226,6 +237,8 @@ function renderFeedback(view, recognition, onFeedbackChange) {
 
 function renderPrediction(view, recognition, animate) {
   view.zoomButton.setAttribute("aria-label", `View the image of the ${recognition.animal} full size`);
+  view.moreLink.href = animalSearchPage(recognition.animal);
+  view.moreLink.textContent = `See all your ${recognition.animal} images`;
   view.predictedLabel.textContent = recognition.animal;
   view.predictedLabel.hidden = false;
 

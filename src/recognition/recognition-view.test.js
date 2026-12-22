@@ -203,3 +203,25 @@ describe("the image in createRecognitionView", () => {
     expect(view.element.querySelector("video").hidden).toBe(false);
   });
 });
+
+describe("the link in createRecognitionView", () => {
+  const more = (view) => view.element.querySelector(".recognition-view__more");
+  const link = (view) => more(view).querySelector("a");
+
+  it("leads to the user's other images of the animal", () => {
+    const view = createRecognitionView();
+    view.show(IMAGE);
+
+    expect(link(view).getAttribute("href")).toBe("/pages/search.html?q=badger");
+    expect(link(view).textContent).toBe("See all your badger images");
+    expect(more(view).hidden).toBe(false);
+  });
+
+  // The search finds images alone.
+  it("is left out for a video", () => {
+    const view = createRecognitionView();
+    view.show(VIDEO);
+
+    expect(more(view).hidden).toBe(true);
+  });
+});
