@@ -152,56 +152,9 @@
         <p id="uploadStatus" class="message" hidden></p>
       </section>
 
-      <section id="resultSection" class="card result-card" hidden>
-        <div class="result-card__media">
-          <img id="resultImage" src="" alt="Uploaded image" hidden />
-          <video id="resultVideo" controls hidden>
-            Your browser does not support the video tag.
-          </video>
-        </div>
-
-        <div class="result-card__details">
-          <div class="result-card__head">
-            <p class="eyebrow">Recognition result</p>
-            <button id="deleteRecognition" class="btn-ghost btn-ghost--danger" type="button">
-              Delete
-            </button>
-          </div>
-          <h2 class="result-card__animal" id="predictedLabel"></h2>
-
-          <div class="confidence" id="confidenceBlock">
-            <div class="confidence__head">
-              <span class="confidence__label">Prediction accuracy</span>
-              <span class="confidence__value" id="predictionScore"></span>
-            </div>
-            <div class="confidence__track">
-              <div class="confidence__fill" id="confidenceFill"></div>
-            </div>
-          </div>
-
-          <p class="result-card__date">
-            Recognised <time id="dateRecognized"></time>
-          </p>
-
-          <p id="lowConfidenceMessage" class="callout" hidden>
-            The model is not confident in this classification. Try another file.
-          </p>
-
-          <!-- What the recognition did for the user's collection, which
-               changes with what they say of it below, so it is announced. -->
-          <div id="collectionSlot" aria-live="polite"></div>
-
-          <!-- What the recognition earned the user, which changes the same
-               way, so it is announced too. -->
-          <div id="achievementSlot" aria-live="polite"></div>
-
-          <!-- An image's result asks here whether the model was right. -->
-          <div id="feedbackSlot"></div>
-        </div>
-
-        <!-- Video results append their frame and animal breakdown here. -->
-        <div class="result-card__extras" id="videoStatsSlot"></div>
-      </section>
+      <!-- The latest recognition, drawn in script, as it is shown over the
+           other pages too. -->
+      <section id="resultSection" class="card result-card" hidden></section>
 
       <section class="history">
         <div class="history__head">

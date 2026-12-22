@@ -377,7 +377,7 @@ src/
   account/                The account page's header and one module per setting
   admin/                  The admin page's table pieces and its feedback review
   dashboard/              The dashboard's upload forms and result card
-  recognition/            A recognition's collection and achievement lines, and a video's breakdown
+  recognition/            One recognition shown in full, with its collection and achievement lines and a video's breakdown
   feedback/               The panel that asks whether the model was right, and its wording
   collection/             Which of the collection's animals its filter shows, and what a find says
   achievements/           The level along the collection's bar, the badge cards, and their wording
