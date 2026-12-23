@@ -1,8 +1,9 @@
-import { resolveUrl } from "../api/client.js";
 import { searchAnimals } from "../api/recognitions.js";
+import { showRecognition } from "../recognition/recognition-dialog.js";
 import { pluralize } from "../shared/format.js";
-import { showImage } from "../shared/image-viewer.js";
+import { fromRecognition } from "../shared/history.js";
 import { initPage, PAGE_ACCESS } from "../shared/page.js";
+import { SEARCH_TERM_PARAM } from "../shared/pages.js";
 
 const NOT_FOUND_STATUS = 404;
 const SEARCH_DEBOUNCE_MS = 500;
@@ -10,8 +11,6 @@ const MIN_QUERY_LENGTH = 2;
 // Two full rows at the widest gallery layout; "Show more" reveals the rest.
 const INITIAL_IMAGES_PER_ANIMAL = 8;
 const MAX_SUGGESTIONS = 8;
-// Lets other pages link straight to an animal's images, as the statistics page does.
-const QUERY_PARAM = "q";
 
 const POPULAR_ANIMALS = [
   { name: "cat", icon: "🐱" },
@@ -33,6 +32,9 @@ let elements;
 let debounceTimeout;
 // The search waiting for its answer, so that a newer one can call it off.
 let pendingSearch = null;
+// What the results shown were found by, which deleting one of their images
+// searches by again.
+let shownQuery = "";
 
 if (initPage(PAGE_ACCESS.SIGNED_IN)) {
   elements = collectElements();
@@ -42,7 +44,9 @@ if (initPage(PAGE_ACCESS.SIGNED_IN)) {
 }
 
 function searchFromAddress() {
-  const query = new URLSearchParams(window.location.search).get(QUERY_PARAM)?.trim();
+  // Other pages link straight to an animal's images, as the statistics page
+  // does.
+  const query = new URLSearchParams(window.location.search).get(SEARCH_TERM_PARAM)?.trim();
   if (query) {
     elements.searchInput.value = query;
     search(query);
@@ -136,6 +140,7 @@ function displayResults(results, query) {
 
   hideAllSections();
 
+  shownQuery = query;
   resultsTitle.textContent = `Results for "${query}"`;
   resultsCount.textContent = describeResults(results);
   resultsList.replaceChildren(...results.map(createAnimalGallery));
@@ -147,7 +152,9 @@ function describeResults(results) {
   return `${pluralize(results.length, "animal")} • ${pluralize(totalImages, "image")}`;
 }
 
-function createAnimalGallery({ animalName, count = 0, imagePaths = [] }) {
+function createAnimalGallery({ animalName, count = 0, images = [] }) {
+  const recognitions = images.map(fromRecognition);
+
   const title = document.createElement("h3");
   title.className = "gallery__title";
   title.textContent = animalName;
@@ -156,8 +163,8 @@ function createAnimalGallery({ animalName, count = 0, imagePaths = [] }) {
   counter.className = "gallery__count";
   // The search links to only the most recent images, but counts every one.
   counter.textContent =
-    count > imagePaths.length
-      ? `${pluralize(count, "image")} · latest ${imagePaths.length} shown`
+    count > recognitions.length
+      ? `${pluralize(count, "image")} · latest ${recognitions.length} shown`
       : pluralize(count, "image");
 
   const head = document.createElement("div");
@@ -173,20 +180,20 @@ function createAnimalGallery({ animalName, count = 0, imagePaths = [] }) {
 
   // Tiles are built only when shown, so hidden images never start downloading.
   const appendTiles = (start, end) => {
-    const tiles = imagePaths
+    const tiles = recognitions
       .slice(start, end)
-      .map((path, offset) => createImageTile(path, animalName, start + offset, imagePaths.length));
+      .map((recognition, offset) => createImageTile(recognition, start + offset, recognitions.length));
     grid.append(...tiles);
     return tiles;
   };
 
   appendTiles(0, INITIAL_IMAGES_PER_ANIMAL);
 
-  if (imagePaths.length > INITIAL_IMAGES_PER_ANIMAL) {
+  if (recognitions.length > INITIAL_IMAGES_PER_ANIMAL) {
     const showMore = document.createElement("button");
     showMore.type = "button";
     showMore.className = "btn-ghost gallery__more";
-    showMore.textContent = `Show ${imagePaths.length - INITIAL_IMAGES_PER_ANIMAL} more`;
+    showMore.textContent = `Show ${recognitions.length - INITIAL_IMAGES_PER_ANIMAL} more`;
     showMore.addEventListener("click", () => {
       const [firstRevealed] = appendTiles(INITIAL_IMAGES_PER_ANIMAL);
       showMore.remove();
@@ -199,9 +206,12 @@ function createAnimalGallery({ animalName, count = 0, imagePaths = [] }) {
   return section;
 }
 
-function createImageTile(path, animalName, position, total) {
+// Each image opens its recognition in full, where the user can say whether
+// the model was right, or delete it, which the results are searched for again
+// to show.
+function createImageTile(recognition, position, total) {
   const image = document.createElement("img");
-  image.src = buildImageUrl(path);
+  image.src = recognition.url;
   // The tile's label names the image, so the image itself stays silent.
   image.alt = "";
   image.loading = "lazy";
@@ -217,21 +227,15 @@ function createImageTile(path, animalName, position, total) {
   const tile = document.createElement("button");
   tile.type = "button";
   tile.className = "gallery__tile";
-  tile.setAttribute("aria-label", `Open ${animalName} image ${position + 1} of ${total}`);
+  tile.setAttribute("aria-label", `Open ${recognition.animal} image ${position + 1} of ${total}`);
   tile.append(image);
-  tile.addEventListener("click", () => showImage(image.src, animalName));
+  tile.addEventListener("click", () =>
+    showRecognition(recognition, { onDeleted: () => search(shownQuery) }),
+  );
 
   const item = document.createElement("li");
   item.append(tile);
   return item;
-}
-
-function buildImageUrl(path) {
-  if (typeof path !== "string" || !path) {
-    return FALLBACK_IMAGE;
-  }
-
-  return path.startsWith("http") ? path : resolveUrl(path);
 }
 
 function renderSuggestions(animals) {

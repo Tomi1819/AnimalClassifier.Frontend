@@ -1,6 +1,9 @@
-import { clearHistory, deleteRecognition, getHistory } from "../api/recognitions.js";
+import { clearHistory, getHistory } from "../api/recognitions.js";
 import { initResultCard } from "../dashboard/result-card.js";
 import { initUploadForms } from "../dashboard/upload-form.js";
+import { deleteAfterAsking } from "../recognition/deletion.js";
+import { showRecognition } from "../recognition/recognition-dialog.js";
+import { findRecognition } from "../recognition/recognition-mark.js";
 import { askToConfirm } from "../shared/confirm.js";
 import { hideMessage, showError } from "../shared/feedback.js";
 import { createHistoryCard, fromRecognition } from "../shared/history.js";
@@ -23,7 +26,7 @@ if (initPage(PAGE_ACCESS.SIGNED_IN)) {
   const page = collectPageElements();
   const resultCard = initResultCard({
     onFeedbackChange: (recognition) => replaceHistoryCard(page, resultCard, recognition),
-    onDelete: (recognition) => deleteEntry(page, resultCard, recognition),
+    onDeleted: (recognition) => removeEntry(page, resultCard, recognition),
   });
 
   initUploadForms({
@@ -44,7 +47,6 @@ function collectPageElements() {
   return {
     uploadStatus: document.getElementById("uploadStatus"),
     historyStatus: document.getElementById("historyStatus"),
-    resultSection: document.getElementById("resultSection"),
     historyList: document.getElementById("historyList"),
     historyEmpty: document.getElementById("historyEmpty"),
     historyPager: document.getElementById("historyPager"),
@@ -122,38 +124,49 @@ function renderHistoryPager(page, resultCard) {
   renderPager(page.historyPager, shownHistory, (next) => showHistory(page, resultCard, next));
 }
 
-// Choosing an entry shows it in the result card, which is where the user says
-// whether the model was right about it.
+// Choosing an entry shows it in full over the page, which is where the user
+// says whether the model was right about an older one. The result card keeps
+// the latest.
 function createEntry(page, resultCard, recognition) {
   return createHistoryCard(recognition, {
-    onSelect: () => {
-      resultCard.show(recognition, { animate: false });
-      page.resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
-    },
+    onSelect: () =>
+      showRecognition(recognition, {
+        onFeedbackChange: (changed) => showFeedbackChange(page, resultCard, changed),
+        onDeleted: (deleted) => removeEntry(page, resultCard, deleted),
+      }),
     onDelete: () => deleteEntry(page, resultCard, recognition),
   });
 }
 
-// Asked first, as it cannot be taken back. The page is then read again, so
-// that an entry from the next page moves up into the gap.
-async function deleteEntry(page, resultCard, recognition) {
-  const agreed = await askToConfirm(
-    `Delete this ${recognition.type}?`,
-    "It goes for good, with anything you said of it, and your statistics and collection no longer count it. You may also lose a level or badges it counted towards.",
-  );
+// What the user said in the dialog reaches the result card too, when it shows
+// the same recognition.
+function showFeedbackChange(page, resultCard, recognition) {
+  replaceHistoryCard(page, resultCard, recognition);
 
-  if (!agreed) {
-    return;
+  if (resultCard.isShowing(recognition.id)) {
+    resultCard.show(recognition, { animate: false });
   }
+}
 
+// From the entry's own button in the history; the result card deletes what it
+// shows itself, and says why if it could not.
+async function deleteEntry(page, resultCard, recognition) {
   try {
-    await deleteRecognition(recognition.id);
+    if (!(await deleteAfterAsking(recognition))) {
+      return;
+    }
   } catch (error) {
     console.error("Could not delete the recognition:", error);
     showError(page.uploadStatus, error.message);
     return;
   }
 
+  await removeEntry(page, resultCard, recognition);
+}
+
+// The page is read again once an entry is deleted, so that one from the next
+// page moves up into the gap.
+async function removeEntry(page, resultCard, recognition) {
   // The upload's message, if any, was about the result shown.
   if (resultCard.isShowing(recognition.id)) {
     resultCard.hide();
@@ -164,9 +177,8 @@ async function deleteEntry(page, resultCard, recognition) {
 }
 
 function replaceHistoryCard(page, resultCard, recognition) {
-  page.historyList
-    .querySelector(`[data-recognition-id="${recognition.id}"]`)
-    ?.replaceWith(createEntry(page, resultCard, recognition));
+  const entry = findRecognition(recognition.id, page.historyList);
+  entry?.replaceWith(createEntry(page, resultCard, recognition));
 }
 
 // The note in place of an empty history, or the button that empties it.

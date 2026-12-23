@@ -209,10 +209,10 @@ on images alone.
 
 `createFeedbackPanel` in `src/feedback/feedback-panel.js` is the whole of it,
 and `src/feedback/feedback-text.js` words what was said. Every history card
-shows the answer too, and on the dashboard a card opens its entry in the result
-card again, which is how an older image gets its feedback. The feedback page,
-from the account menu, lists everything the user has said, to change or
-withdraw.
+shows the answer too, and any of the user's images opens in full over the
+page, as the next section describes, which is how an older image gets its
+feedback. The feedback page, from the account menu, lists everything the user
+has said, to change or withdraw.
 
 The admin page reviews what users let the model learn from. It sums the
 feedback up, lists what waits for a decision with the animal each image would
@@ -220,6 +220,36 @@ be trained as, and downloads the accepted images, in a folder per animal, for
 retraining the model; the backend's README describes that. An animal the model
 does not know is marked "New animal", since learning one takes many more
 images than a few.
+
+## 🖼️ A recognition in full
+
+Choosing one of the user's images opens its recognition in full over the page,
+as the dashboard's result card shows the latest upload: an entry of the
+dashboard's history, an image the search found, a collection card's photo, or
+an image on the feedback page. It shows the image or video, the animal and how
+sure the model was, what the recognition did for the collection and the
+achievements, and the feedback panel. The image opens as large as the window
+allows from there, a link leads to the user's other images of the animal on
+the search page, and Delete removes the recognition after asking.
+
+The page underneath catches up with a change made there: the dashboard redraws
+or removes the entry, and the result card if it shows the same one, the search
+runs again after a deletion, and the collection and feedback pages load again.
+
+`createRecognitionView` in `src/recognition/recognition-view.js` draws a
+recognition for both the result card and the dialog, and `showRecognition` in
+`src/recognition/recognition-dialog.js` opens the dialog, which is built once,
+in script. It is a modal `<dialog>`: its close button, Escape, a click beside
+it and the browser's Back button close it, and the focus returns to what opened
+it, or to what the page drew in its place, which `markRecognition` in
+`src/recognition/recognition-mark.js` lets it find. `closingOnBack` in
+`src/shared/close-on-back.js` has Back close the confirmation and the image
+viewer too, one at a time, as people on a phone expect. `deleteAfterAsking` in
+`src/recognition/deletion.js` asks before deleting, wherever Delete is pressed.
+
+The search and the collection answer whole recognitions, so the dialog needs
+nothing more to show one; see the backend's README. The admin page keeps the
+plain image viewer, as it reviews other users' images.
 
 ## 🏆 Collection
 
@@ -232,8 +262,8 @@ found out of how many, and the cards can be narrowed to the found ones or those
 still to find.
 
 A found card shows the image that shows the animal best, one the user
-confirmed before one the model was only sure of, which opens as large as the
-window allows, how many times it was found and when first. Its name links to
+confirmed before one the model was only sure of, which opens its recognition
+in full, how many times it was found and when first. Its name links to
 the animal's images on the search page. An animal found only in videos, or in
 images since cleared from the history, has no image to show, so its card shows
 a tick instead, and one still to find a lock.
@@ -243,15 +273,16 @@ collection: a first find, with how far the collection is and a link to it, an
 animal found already, or one the model was not sure enough of, which saying it
 was right adds. A video's result can only say that the model was not sure
 enough, as a video takes no feedback. `initCollectionNote` in
-`src/dashboard/collection-note.js` asks `GET /api/recognitions/{id}/find`
+`src/recognition/collection-note.js` asks `GET /api/recognitions/{id}/find`
 each time a result is shown and again once its feedback changes, and
 `describeFind` in `src/collection/find-text.js` words the answer. If the call
 fails, the result is shown without the line.
 
 `getCollection` in `src/api/recognitions.js` reads every animal in one call,
 and the filter, `filterAnimals` in `src/collection/filter.js`, only redraws the
-cards from what the page holds. The backend decides what counts as found; see
-its README. The statistics page reads the same call for its "Animals found"
+cards from what the page holds. Feedback given in full, or a deletion, can
+change the collection and the achievements, so the page reads both again after
+either. The backend decides what counts as found; see its README. The statistics page reads the same call for its "Animals found"
 tile, which leaves the rest of the page in place if it fails.
 
 ## 🏅 Achievements
@@ -276,7 +307,7 @@ recognition earned: a level it took the user up to, and the badges it earned
 them, with a link to the collection page. As with the collection's line, it is asked
 for each time a result is shown and again once its feedback changes, and left
 out if the call fails. Both lines share `initRecognitionNote` in
-`src/dashboard/recognition-note.js`, which draws only the answer for the
+`src/recognition/recognition-note.js`, which draws only the answer for the
 recognition still shown.
 
 - `src/achievements/achievement-text.js` words the level, the badges and what a
@@ -376,19 +407,21 @@ src/
   account/setting.js      A settings row that opens in place
   account/                The account page's header and one module per setting
   admin/                  The admin page's table pieces and its feedback review
-  dashboard/              The dashboard's upload forms, result card, collection and achievement lines, and video breakdown
+  dashboard/              The dashboard's upload forms and result card
+  recognition/            One recognition shown in full, on the result card or in its dialog, with its lines, its deletion and a video's breakdown
   feedback/               The panel that asks whether the model was right, and its wording
   collection/             Which of the collection's animals its filter shows, and what a find says
   achievements/           The level along the collection's bar, the badge cards, and their wording
   statistics/             The statistics page's activity chart
   shared/page.js          initPage, which every page starts with
   shared/account-menu.js  The settings menu: account, feedback, admin, theme and sign out
+  shared/close-on-back.js  Has the Back button close a modal dialog rather than leave the page
   shared/confirm.js       The modal confirmation, built in script
   shared/disclosure.js    Open and close handling shared by the bar's menus
   shared/dom.js           Builds an element with its class and its text, and a ghost button
   shared/feedback.js      Inline error, progress and success messages
   shared/format.js        Dates, counts and file sizes, as the user's locale writes them
-  shared/history.js       A history entry's card, with its feedback, on the dashboard and the admin page
+  shared/history.js       A recognition in the shape the pages use, and a history entry's card with its feedback
   shared/icons.js         The outline icons the menus, the cards and the badges draw
   shared/image-viewer.js  Shows an image as large as the window allows
   shared/latest.js        Tells whether a request is still the last one made, so that a late answer is dropped

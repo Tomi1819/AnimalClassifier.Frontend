@@ -1,5 +1,6 @@
 import { resolveUrl } from "../api/client.js";
 import { describeVerdict } from "../feedback/feedback-text.js";
+import { markRecognition } from "../recognition/recognition-mark.js";
 import { createElement } from "./dom.js";
 import { formatDate } from "./format.js";
 import { svgIcon } from "./icons.js";
@@ -80,7 +81,7 @@ export function createHistoryCard(recognition, { onSelect, onDelete } = {}) {
 
   // Found by it when the recognition changes, such as when feedback is given.
   if (id !== undefined) {
-    card.dataset.recognitionId = id;
+    markRecognition(card, id);
   }
 
   return card;

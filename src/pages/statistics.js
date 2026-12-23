@@ -8,7 +8,7 @@ import { createElement } from "../shared/dom.js";
 import { showError } from "../shared/feedback.js";
 import { formatCount, formatDay, pluralize } from "../shared/format.js";
 import { initPage, PAGE_ACCESS } from "../shared/page.js";
-import { SEARCH_PAGE } from "../shared/pages.js";
+import { animalSearchPage } from "../shared/pages.js";
 import { userTimeZone } from "../shared/time-zone.js";
 import { drawActivityChart } from "../statistics/activity-chart.js";
 
@@ -85,7 +85,7 @@ function renderRanking(total, topAnimals) {
       count: animal.count,
       share: animal.count / total,
       // One seen only in videos, or cleared since, has nothing there to see.
-      href: animal.hasImages ? `${SEARCH_PAGE}?q=${encodeURIComponent(animal.animalName)}` : null,
+      href: animal.hasImages ? animalSearchPage(animal.animalName) : null,
     }),
   );
 

@@ -19,6 +19,9 @@ function render(achievements) {
   return { slot, track };
 }
 
+const markPositions = (track) =>
+  [...track.querySelectorAll(".collection-progress__mark")].map((mark) => mark.style.left);
+
 describe("renderLevelSummary", () => {
   it("says the user's level and what the next one needs, in place of the placeholder", () => {
     const { slot } = render({ foundCount: 4, level: levels[1], nextLevel: levels[2] });
@@ -38,8 +41,18 @@ describe("renderLevelSummary", () => {
   it("marks the levels along the bar, and keeps what fills it", () => {
     const { track } = render({ foundCount: 4, level: levels[1], nextLevel: levels[2] });
 
-    const marks = [...track.querySelectorAll(".collection-progress__mark")];
-    expect(marks.map((mark) => mark.style.left)).toEqual(["15%", "50%"]);
+    expect(markPositions(track)).toEqual(["15%", "50%"]);
+    expect(track.querySelector(".fill")).not.toBeNull();
+  });
+
+  // As when the page loads the achievements again.
+  it("replaces the marks it drew before when shown again", () => {
+    const { slot, track } = render({ foundCount: 4, level: levels[1], nextLevel: levels[2] });
+
+    const moreAnimals = { knownCount: 40, foundCount: 4, levels, level: levels[1], nextLevel: levels[2] };
+    renderLevelSummary(slot, track, moreAnimals);
+
+    expect(markPositions(track)).toEqual(["7.5%", "25%"]);
     expect(track.querySelector(".fill")).not.toBeNull();
   });
 });

@@ -88,9 +88,10 @@ export function deleteRecognition(recognitionId) {
  * own images. No other user's images are ever found.
  *
  * @param signal calls the search off, such as one a newer search replaces.
- * @returns a list of `{ animalName, count, imagePaths }`, where
- *   `count` is how many of the user's images the animal was recognised in, and
- *   `imagePaths` links to only the most recent of them, at most 12.
+ * @returns a list of `{ animalName, count, images }`, where `count` is how
+ *   many of the user's images the animal was recognised in, and `images` are
+ *   the recognitions of only the most recent of them, at most 12, each as
+ *   `uploadImage` gives one.
  * @throws {ApiError} with status 404 when no animal matches.
  */
 export function searchAnimals(term, signal) {
@@ -148,9 +149,10 @@ export const FIND_STATUS = Object.freeze({
  *
  * @returns `{ knownCount, foundCount, animals }`, where each of the animals,
  *   in alphabetical order, is `{ animalName, count, dateFirstRecognized,
- *   imagePath }`. One not found yet has a `count` of 0 and no date, and
- *   `imagePath` links to the image that shows it best, or is null when the
- *   history holds none, as for one found only in videos.
+ *   bestImage }`. One not found yet has a `count` of 0 and no date, and
+ *   `bestImage` is the recognition of the image that shows it best, as an
+ *   upload's answer gives one, or null when the history holds none, as for one
+ *   found only in videos.
  */
 export function getCollection() {
   return apiFetch(COLLECTION_PATH);

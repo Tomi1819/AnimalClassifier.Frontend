@@ -1,3 +1,5 @@
+import { closingOnBack } from "./close-on-back.js";
+
 const CONFIRMED = "confirm";
 
 // Built on first use and kept, so that the pages carry no markup for it and
@@ -13,16 +15,16 @@ let elements = null;
  * @returns whether the user agreed.
  */
 export function askToConfirm(question, note = "") {
-  const { dialog, questionText, noteText } = (elements ??= build());
+  const { dialog, questionText, noteText, open } = (elements ??= build());
 
   questionText.textContent = question;
   noteText.textContent = note;
   noteText.hidden = note === "";
 
-  // Escape closes the dialog without a button, and would otherwise leave the
-  // answer given the last time it was opened.
+  // Escape and Back close the dialog without a button, and would otherwise
+  // leave the answer given the last time it was opened.
   dialog.returnValue = "";
-  dialog.showModal();
+  open();
 
   return new Promise((resolve) => {
     dialog.addEventListener("close", () => resolve(dialog.returnValue === CONFIRMED), {
@@ -54,5 +56,6 @@ function build() {
     dialog,
     questionText: dialog.querySelector(".confirm-dialog__question"),
     noteText: dialog.querySelector(".confirm-dialog__note"),
+    open: closingOnBack(dialog),
   };
 }
