@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFeedbackPanel } from "../feedback/feedback-panel.js";
+import { createPlacePanel } from "../place/place-panel.js";
 import { showImage } from "../shared/image-viewer.js";
 import { deleteAfterAsking } from "./deletion.js";
 import { initRecognitionNote } from "./recognition-note.js";
 import { createRecognitionView } from "./recognition-view.js";
 
 vi.mock("../feedback/feedback-panel.js", () => ({ createFeedbackPanel: vi.fn() }));
+vi.mock("../place/place-panel.js", () => ({ createPlacePanel: vi.fn() }));
 vi.mock("../shared/image-viewer.js", () => ({ showImage: vi.fn() }));
 vi.mock("./deletion.js", () => ({ deleteAfterAsking: vi.fn() }));
 vi.mock("./recognition-note.js", () => ({ initRecognitionNote: vi.fn() }));
@@ -22,6 +24,7 @@ beforeEach(() => {
   note = { show: vi.fn(), hide: vi.fn() };
   initRecognitionNote.mockReturnValue(note);
   createFeedbackPanel.mockImplementation(() => document.createElement("div"));
+  createPlacePanel.mockImplementation(() => document.createElement("div"));
 
   // jsdom plays nothing, so it has no pause of its own.
   pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
@@ -201,6 +204,44 @@ describe("the image in createRecognitionView", () => {
 
     expect(zoomButton(view).hidden).toBe(true);
     expect(view.element.querySelector("video").hidden).toBe(false);
+  });
+});
+
+describe("the place in createRecognitionView", () => {
+  const SOFIA = { latitude: 42.6977, longitude: 23.3219 };
+  const panelDrawn = () => createPlacePanel.mock.results.at(-1).value;
+
+  // Unlike the feedback, which only an image takes.
+  it.each([
+    ["an image", IMAGE],
+    ["a video", VIDEO],
+  ])("is shown for %s", (_, recognition) => {
+    const view = createRecognitionView();
+    view.show(recognition);
+
+    expect(createPlacePanel).toHaveBeenLastCalledWith(recognition, expect.anything());
+    expect(view.element.contains(panelDrawn())).toBe(true);
+  });
+
+  it("is kept on the recognition once changed, and the page is told", () => {
+    const recognition = { ...IMAGE };
+    const onPlaceChange = vi.fn();
+    const view = createRecognitionView({ onPlaceChange });
+    view.show(recognition);
+
+    createPlacePanel.mock.lastCall[1].onChange(SOFIA);
+
+    expect(recognition.place).toEqual(SOFIA);
+    expect(onPlaceChange).toHaveBeenCalledWith(recognition);
+  });
+
+  it("goes when the view is hidden", () => {
+    const view = createRecognitionView();
+    view.show(IMAGE);
+
+    view.hide();
+
+    expect(view.element.contains(panelDrawn())).toBe(false);
   });
 });
 

@@ -1,0 +1,57 @@
+/* The part of a recognition that says where the user found the animal. */
+
+.place-panel {
+  margin-top: 14px;
+}
+
+.place-panel__known {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+/* A ghost button led by the pin, whether it is a button or a link. */
+.place-panel__action {
+  align-items: center;
+  display: inline-flex;
+  gap: 7px;
+  text-decoration: none;
+}
+
+.place-panel__icon {
+  fill: none;
+  flex: none;
+  height: 17px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  width: 17px;
+}
+
+/* Quieter than the link beside them, which is what the user mostly wants. */
+.place-panel__edit {
+  background: none;
+  border-radius: 4px;
+  box-shadow: none;
+  color: var(--ink-muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 7px 2px;
+  text-decoration: underline;
+  width: auto;
+}
+
+/* Overrides the lift and the fill every button has. */
+.place-panel__edit:hover {
+  background: none;
+  box-shadow: none;
+  color: var(--brand-strong);
+  transform: none;
+}
+
+.place-panel__edit:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

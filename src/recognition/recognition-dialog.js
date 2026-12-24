@@ -25,12 +25,17 @@ let dialog = null;
  * @param onFeedbackChange called with the recognition once the user gives,
  *   changes or withdraws their feedback on it, which is then its `feedback`,
  *   so that the page can show the change wherever else it shows it.
+ * @param onPlaceChange called with the recognition once the user sets, changes
+ *   or removes where they found it, which is then its `place`.
  * @param onDeleted called with the recognition once the user has deleted it,
  *   when the dialog has closed, so that the page can take it away.
  */
-export function showRecognition(recognition, { onFeedbackChange = () => {}, onDeleted = () => {} } = {}) {
+export function showRecognition(
+  recognition,
+  { onFeedbackChange = () => {}, onPlaceChange = () => {}, onDeleted = () => {} } = {},
+) {
   dialog ??= build();
-  dialog.show(recognition, { onFeedbackChange, onDeleted });
+  dialog.show(recognition, { onFeedbackChange, onPlaceChange, onDeleted });
 }
 
 function build() {
@@ -57,6 +62,7 @@ function build() {
 
   const view = createRecognitionView({
     onFeedbackChange: (recognition) => page.onFeedbackChange(recognition),
+    onPlaceChange: (recognition) => page.onPlaceChange(recognition),
     onDeleted: (recognition) => {
       element.close();
       page.onDeleted(recognition);

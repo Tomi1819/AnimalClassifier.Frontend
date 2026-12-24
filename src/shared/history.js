@@ -21,6 +21,7 @@ export function fromRecognition(item) {
     framesProcessed: item.framesProcessed,
     topAnimals: item.topAnimals,
     feedback: item.feedback,
+    place: item.place,
   };
 }
 
