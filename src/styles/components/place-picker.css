@@ -1,0 +1,92 @@
+/* The dialog that asks for a place on a map. Leaflet's own styles load with
+   the map, in place-map.js. */
+
+/* Given its colours outright, since a dialog otherwise takes the browser's own
+   for the colour scheme rather than the page's. The reset at the top removes
+   the margin that centres a modal dialog. */
+.place-picker {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  color: var(--ink);
+  margin: auto;
+  max-height: calc(100dvh - 32px);
+  max-width: 720px;
+  overflow-y: auto;
+  padding: 24px;
+  width: calc(100% - 32px);
+}
+
+.place-picker::backdrop {
+  background: rgba(16, 32, 52, 0.55);
+}
+
+.place-picker__title {
+  font-size: 1.25rem;
+  margin: 0 0 4px;
+}
+
+.place-picker__hint {
+  font-size: 0.95rem;
+  margin: 0 0 14px;
+}
+
+.place-picker__frame {
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  height: min(52dvh, 420px);
+  overflow: hidden;
+  position: relative;
+}
+
+/* Keeps the many layers Leaflet stacks, some a thousand high, below whatever
+   is laid over the map. */
+.place-picker__map {
+  background: var(--surface-muted);
+  height: 100%;
+  isolation: isolate;
+}
+
+.place-picker__map:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: -3px;
+}
+
+/* Its tip is on the middle of the map, which is the place picked. What is
+   pressed is the map under it. */
+.place-picker__pin {
+  --size: 40px;
+
+  fill: #c0392b;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.4));
+  height: var(--size);
+  left: calc(50% - var(--size) / 2);
+  pointer-events: none;
+  position: absolute;
+  stroke: #ffffff;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+  /* The drawing ends a twelfth above the bottom of its box. */
+  top: calc(50% - var(--size) * 11 / 12);
+  width: var(--size);
+}
+
+.place-picker__position {
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  margin: 10px 0 0;
+}
+
+.place-picker__actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.place-picker .btn {
+  margin-top: 0;
+  padding: 8px 20px;
+  width: auto;
+}

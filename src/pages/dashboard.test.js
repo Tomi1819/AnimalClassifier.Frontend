@@ -175,4 +175,20 @@ describe("choosing an entry of the dashboard's history", () => {
     expect(resultCard.show).toHaveBeenCalledWith(recognition, { animate: false });
     expect(entries()[0].textContent).toContain("Correct");
   });
+
+  // Turning the page reads the history again, so the two are then not the
+  // same object.
+  it("shows where they found it there in the result card too, when it shows it", async () => {
+    getHistory.mockResolvedValue(historyPage(1));
+    await import("./dashboard.js");
+    chooseEntry();
+    resultCard.isShowing.mockReturnValue(true);
+    resultCard.show.mockClear();
+
+    const [recognition] = showRecognition.mock.calls[0];
+    recognition.place = { latitude: 42.6977, longitude: 23.3219 };
+    dialogOptions().onPlaceChange(recognition);
+
+    expect(resultCard.show).toHaveBeenCalledWith(recognition, { animate: false });
+  });
 });

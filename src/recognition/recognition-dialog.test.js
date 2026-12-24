@@ -78,14 +78,17 @@ describe("showRecognition", () => {
     expect(dialog().open).toBe(false);
   });
 
-  it("tells only the page that opened it last of a change to the feedback", () => {
+  it.each([
+    ["the feedback", "onFeedbackChange"],
+    ["the place", "onPlaceChange"],
+  ])("tells only the page that opened it last of a change to %s", (_, callback) => {
     const first = vi.fn();
     const second = vi.fn();
-    showRecognition(IMAGE, { onFeedbackChange: first });
+    showRecognition(IMAGE, { [callback]: first });
     dialog().close();
-    showRecognition(OTHER_IMAGE, { onFeedbackChange: second });
+    showRecognition(OTHER_IMAGE, { [callback]: second });
 
-    viewOptions.onFeedbackChange(OTHER_IMAGE);
+    viewOptions[callback](OTHER_IMAGE);
 
     expect(second).toHaveBeenCalledWith(OTHER_IMAGE);
     expect(first).not.toHaveBeenCalled();

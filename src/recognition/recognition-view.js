@@ -1,4 +1,5 @@
 import { createFeedbackPanel } from "../feedback/feedback-panel.js";
+import { createPlacePanel } from "../place/place-panel.js";
 import { hideMessage, showError } from "../shared/feedback.js";
 import { formatDate } from "../shared/format.js";
 import { showImage } from "../shared/image-viewer.js";
@@ -13,11 +14,13 @@ const HIGH_CONFIDENCE_THRESHOLD = 0.75;
 
 /**
  * One recognition shown in full: the image or video, what the model made of
- * it, what it did for the user's collection and what it earned them, and for
- * an image, what the user says of that.
+ * it, where the user found the animal, what it did for their collection and
+ * what it earned them, and for an image, what the user says of that.
  *
  * @param onFeedbackChange called with the recognition once the user gives,
  *   changes or withdraws their feedback on it, which is then its `feedback`.
+ * @param onPlaceChange called with the recognition once the user sets, changes
+ *   or removes where they found it, which is then its `place`.
  * @param onDeleted called with the recognition once the user has deleted it,
  *   which the view asks before doing. Hiding the view after is the caller's,
  *   as is taking the recognition off the page.
@@ -26,7 +29,11 @@ const HIGH_CONFIDENCE_THRESHOLD = 0.75;
  *   just arrived is shown animated; one loaded back appears settled, as it is
  *   not new.
  */
-export function createRecognitionView({ onFeedbackChange = () => {}, onDeleted = () => {} } = {}) {
+export function createRecognitionView({
+  onFeedbackChange = () => {},
+  onPlaceChange = () => {},
+  onDeleted = () => {},
+} = {}) {
   const view = build();
   const notes = [initCollectionNote(view.collectionSlot), initAchievementNote(view.achievementSlot)];
   let shown = null;
@@ -81,7 +88,7 @@ export function createRecognitionView({ onFeedbackChange = () => {}, onDeleted =
     element: view.root,
     show: (recognition, options) => {
       shown = recognition;
-      render(view, recognition, { ...options, onFeedbackChange: onChange });
+      render(view, recognition, { ...options, onFeedbackChange: onChange, onPlaceChange });
       showNotes(recognition);
     },
     isShowing,
@@ -89,6 +96,7 @@ export function createRecognitionView({ onFeedbackChange = () => {}, onDeleted =
       shown = null;
       view.video.pause();
       view.videoStatsSlot.replaceChildren();
+      view.placeSlot.replaceChildren();
       view.feedbackSlot.replaceChildren();
       notes.forEach((note) => note.hide());
     },
@@ -134,6 +142,9 @@ function build() {
         Recognised <time data-part="date"></time>
       </p>
 
+      <!-- Where the user found the animal, or a way to say so. -->
+      <div data-part="place"></div>
+
       <p data-part="low-confidence" class="callout" hidden>
         The model is not confident in this classification. Try another file.
       </p>
@@ -174,6 +185,7 @@ function build() {
     predictionScore: part("score"),
     confidenceFill: part("fill"),
     dateRecognized: part("date"),
+    placeSlot: part("place"),
     lowConfidenceMessage: part("low-confidence"),
     collectionSlot: part("collection"),
     achievementSlot: part("achievement"),
@@ -184,7 +196,7 @@ function build() {
   };
 }
 
-function render(view, recognition, { animate, onFeedbackChange }) {
+function render(view, recognition, { animate, onFeedbackChange, onPlaceChange }) {
   const isVideo = recognition.type === "video";
 
   // Hiding a video does not stop it, and it would still be heard.
@@ -211,7 +223,20 @@ function render(view, recognition, { animate, onFeedbackChange }) {
     renderPrediction(view, recognition, animate);
   }
 
+  renderPlace(view, recognition, onPlaceChange);
   renderFeedback(view, recognition, onFeedbackChange);
+}
+
+function renderPlace(view, recognition, onPlaceChange) {
+  view.placeSlot.replaceChildren(
+    createPlacePanel(recognition, {
+      // Kept on the page's own recognition, as its feedback is below.
+      onChange: (place) => {
+        recognition.place = place;
+        onPlaceChange(recognition);
+      },
+    }),
+  );
 }
 
 // Only an image's recognition takes feedback, as a video's names only the

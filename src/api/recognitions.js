@@ -27,8 +27,9 @@ export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MEGABYTES * BYTES_PER_MEGABYTE;
  *
  * @returns the recognition it made, in the shape every answer gives one:
  *   `{ id, mediaPath, isVideo, recognizedAnimal, predictionScore,
- *   framesProcessed, dateRecognized, feedback }`, where the score is a number
- *   from 0 to 1, and `framesProcessed` and `feedback` are null for a new image.
+ *   framesProcessed, dateRecognized, feedback, place }`, where the score is a
+ *   number from 0 to 1, `place` is where the user found the animal, and
+ *   `framesProcessed`, `feedback` and `place` are null for a new image.
  */
 export function uploadImage(file) {
   return upload(IMAGES_PATH, file);
