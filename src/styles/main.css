@@ -41,6 +41,7 @@
 @import "./components/passkeys.css";
 @import "./components/history.css";
 @import "./components/feedback-panel.css";
+@import "./components/place-picker.css";
 @import "./components/video-breakdown.css";
 @import "./components/confirm-dialog.css";
 @import "./components/image-viewer.css";

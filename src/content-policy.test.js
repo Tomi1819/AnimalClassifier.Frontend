@@ -54,6 +54,17 @@ describe("the modules", () => {
   });
 });
 
+// The one thing on any page that comes from another site.
+describe("the map's tiles", () => {
+  it("come from the address the policy lets images load from", () => {
+    const caddyfile = readFileSync(join(import.meta.dirname, "../Caddyfile"), "utf8");
+    const [, imageSources] = caddyfile.match(/img-src ([^;]+);/);
+    const [, tilesUrl] = MODULES["/src/place/place-map.js"].match(/TILES_URL = "([^"]+)"/);
+
+    expect(imageSources.split(" ")).toContain(new URL(tilesUrl).origin);
+  });
+});
+
 // Read from disk, as Vitest gives every stylesheet it imports as empty.
 describe("the stylesheets", () => {
   it("load nothing from another site", () => {

@@ -37,9 +37,10 @@
 
 			# Only the site's own files and API, so that a script from elsewhere
 			# does not run, and one that got in has few ways to send the session
-			# token out. Images may also be a file picked for upload, or drawn in
-			# the page itself.
-			Content-Security-Policy "default-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+			# token out. Images may also be a file picked for upload, drawn in the
+			# page itself, or a piece of the map a user picks a place on, which
+			# OpenStreetMap serves.
+			Content-Security-Policy "default-src 'self'; img-src 'self' blob: data: https://tile.openstreetmap.org; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 
 			# What no page uses, so that nothing on one can ask for it. Taking a
 			# photo to upload is the phone's own camera app, which this leaves alone.
