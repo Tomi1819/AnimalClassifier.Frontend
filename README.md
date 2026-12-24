@@ -227,8 +227,8 @@ Choosing one of the user's images opens its recognition in full over the page,
 as the dashboard's result card shows the latest upload: an entry of the
 dashboard's history, an image the search found, a collection card's photo, or
 an image on the feedback page. It shows the image or video, the animal and how
-sure the model was, what the recognition did for the collection and the
-achievements, and the feedback panel. The image opens as large as the window
+sure the model was, where the user found it, what the recognition did for the
+collection and the achievements, and the feedback panel. The image opens as large as the window
 allows from there, a link leads to the user's other images of the animal on
 the search page, and Delete removes the recognition after asking.
 
@@ -250,6 +250,32 @@ viewer too, one at a time, as people on a phone expect. `deleteAfterAsking` in
 The search and the collection answer whole recognitions, so the dialog needs
 nothing more to show one; see the backend's README. The admin page keeps the
 plain image viewer, as it reviews other users' images.
+
+## 📍 Where an animal was found
+
+A recognition in full, of an image or a video, says where the user found the
+animal, on the result card and in the dialog alike. Until there is a place, "Add
+where you found it" asks for one on a map. After, "See where you found it"
+opens it in Google Maps in a new tab, with Change and Remove beside it. The link
+needs no key, and Google is told of the place only once it is followed.
+
+`createPlacePanel` in `src/place/place-panel.js` draws that part, and `pickPlace`
+in `src/place/place-picker.js` asks for the place, in a modal dialog built once.
+The pin stays in the middle and the map moves under it, by dragging, by the
+arrow keys, or by pressing a spot, which brings it to the middle. So a finger, a
+mouse and the keyboard all pick the same way. It opens at the place there is, or
+else at the one picked last on the page, or else at the whole world, which has
+to be moved before it can be saved.
+
+The map is [Leaflet](https://leafletjs.com) with OpenStreetMap's tiles, in
+`src/place/place-map.js`. That module, Leaflet and its styles load only once the
+picker is opened. The tiles are given free, with no promise that they are always
+there, under a [policy](https://operations.osmfoundation.org/policies/tiles/)
+that asks for the credit on the map to stay. Without them only the picker
+suffers, and another provider is a change of `TILES_URL`, the credit, and the
+`Caddyfile`.
+
+Only the user is ever told the place, which the backend sees to; see its README.
 
 ## 🏆 Collection
 
@@ -359,7 +385,8 @@ if (initPage(PAGE_ACCESS.SIGNED_IN)) {
 ## 🛡️ What a page may load
 
 The `Caddyfile` sends a `Content-Security-Policy` with every page, which has the
-browser load and call only this site. A script from anywhere else does not run,
+browser load and call only this site, but for the map's tiles, which are images
+from OpenStreetMap. A script from anywhere else does not run,
 and neither does one written into the page, which protects the session token
 kept in `localStorage`. So on a page:
 
@@ -398,6 +425,7 @@ src/
   api/achievements.js     The user's level and badges, and what one recognition earned
   api/admin.js            The admin page's users, feedback review and audit log
   api/feedback.js         Giving, listing and withdrawing feedback, and the animals the model knows
+  api/places.js           Setting and removing where an animal was found
   auth/session.js         Token storage and the page guard
   auth/authentication.js  Registering, signing in, confirming an email and resetting a password
   auth/emailed-link.js    Reads the address and token of an emailed link
@@ -410,6 +438,7 @@ src/
   dashboard/              The dashboard's upload forms and result card
   recognition/            One recognition shown in full, on the result card or in its dialog, with its lines, its deletion and a video's breakdown
   feedback/               The panel that asks whether the model was right, and its wording
+  place/                  Where the user found an animal: its part of a recognition, and the map a place is picked on
   collection/             Which of the collection's animals its filter shows, and what a find says
   achievements/           The level along the collection's bar, the badge cards, and their wording
   statistics/             The statistics page's activity chart
