@@ -21,7 +21,10 @@ beforeEach(() => {
 afterEach(() => document.body.replaceChildren());
 
 const press = (key) =>
-  container.dispatchEvent(new KeyboardEvent("keydown", { key, keyCode: { "+": 187, ArrowRight: 39 }[key], bubbles: true }));
+  container.dispatchEvent(new KeyboardEvent("keydown", { key, keyCode: { ArrowLeft: 37, ArrowRight: 39 }[key], bubbles: true }));
+
+const mouse = (type, clientX, clientY) =>
+  container.dispatchEvent(new MouseEvent(type, { clientX, clientY, bubbles: true }));
 
 describe("createPlaceMap", () => {
   // Where the map opens is not a place the user picked.
@@ -58,5 +61,32 @@ describe("createPlaceMap", () => {
     const place = onMove.mock.lastCall[0];
     expect(place.latitude).toBeCloseTo(SOFIA.latitude, 4);
     expect(place.longitude).toBeGreaterThan(SOFIA.longitude);
+  });
+
+  // The place would otherwise stay the one the map was moved to first.
+  it("answers with where it started once moved back there", async () => {
+    map.show(SOFIA);
+    container.dispatchEvent(new FocusEvent("focus"));
+
+    press("ArrowRight");
+    await vi.waitFor(() => expect(onMove).toHaveBeenCalledTimes(1));
+    press("ArrowLeft");
+    await vi.waitFor(() => expect(onMove).toHaveBeenCalledTimes(2));
+
+    const place = onMove.mock.lastCall[0];
+    expect(place.latitude).toBeCloseTo(SOFIA.latitude, 4);
+    expect(place.longitude).toBeCloseTo(SOFIA.longitude, 4);
+  });
+
+  // The middle is at 300, 200, and at this zoom a pixel is 0.0000429 degrees.
+  it("zooms in on the spot pressed twice, though the first press moves the map", async () => {
+    map.show(SOFIA);
+
+    mouse("click", 400, 200);
+    mouse("click", 400, 200);
+    mouse("dblclick", 400, 200);
+
+    await vi.waitFor(() => expect(container.querySelector('img.leaflet-tile[src*="/16/"]')).not.toBeNull());
+    await vi.waitFor(() => expect(onMove.mock.lastCall?.[0].longitude).toBeCloseTo(SOFIA.longitude + 0.00429, 4));
   });
 });

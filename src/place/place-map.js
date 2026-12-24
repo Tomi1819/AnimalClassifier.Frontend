@@ -15,6 +15,9 @@ const PLACE_ZOOM = 15;
 const MIN_ZOOM = 2;
 const MAX_ZOOM = 19;
 
+// How soon a second press makes a double one, which is what Windows allows.
+const DOUBLE_PRESS_MS = 500;
+
 // The map has no more of the world to the north and the south, while it goes
 // on around it to the east and the west.
 const BOUNDS = [
@@ -25,8 +28,8 @@ const BOUNDS = [
 /**
  * A map whose middle is the place picked. Dragging it, or its arrow keys,
  * move the map under the middle, and pressing a spot brings that there, so
- * that a finger, a mouse and the keyboard all pick in the same way. Zooming
- * keeps the middle where it is.
+ * that a finger, a mouse and the keyboard all pick in the same way. Pressing it
+ * twice zooms in on it too, while any other zooming keeps the middle where it is.
  *
  * It loads Leaflet, so a page imports it only once the user asks for a map.
  *
@@ -44,7 +47,7 @@ export function createPlaceMap(container, { onMove, onTilesFailed }) {
     maxBounds: BOUNDS,
     maxBoundsViscosity: 1,
     scrollWheelZoom: "center",
-    doubleClickZoom: "center",
+    doubleClickZoom: false,
     touchZoom: "center",
   });
   map.attributionControl.setPrefix(false);
@@ -53,13 +56,21 @@ export function createPlaceMap(container, { onMove, onTilesFailed }) {
     .on("tileerror", onTilesFailed)
     .addTo(map);
 
-  // Where the map was put rather than moved to.
-  let start = null;
+  moveToPressed(map);
 
-  map.on("click", (event) => map.panTo(event.latlng));
+  // Where the map was put rather than moved to, and whether it has been moved
+  // since, as moving it back there picks that place too.
+  let start = null;
+  let hasMoved = false;
+
   map.on("moveend", () => {
+    if (!start) {
+      return;
+    }
+
     const center = map.getCenter();
-    if (start && !center.equals(start)) {
+    hasMoved ||= !center.equals(start);
+    if (hasMoved) {
       onMove(toPlace(center));
     }
   });
@@ -67,6 +78,7 @@ export function createPlaceMap(container, { onMove, onTilesFailed }) {
   return {
     show: (place) => {
       start = null;
+      hasMoved = false;
       // Its container may have been hidden, or another size, since.
       map.invalidateSize({ animate: false });
 
@@ -77,6 +89,24 @@ export function createPlaceMap(container, { onMove, onTilesFailed }) {
       start = map.getCenter();
     },
   };
+}
+
+// The first press sets the map moving, so the second of a double one lands on
+// another spot than the one meant, and is left out.
+function moveToPressed(map) {
+  let spot = null;
+  let pressedAt = -Infinity;
+
+  map.on("click", ({ latlng, originalEvent }) => {
+    if (originalEvent.timeStamp - pressedAt < DOUBLE_PRESS_MS) {
+      return;
+    }
+
+    spot = latlng;
+    pressedAt = originalEvent.timeStamp;
+    map.panTo(spot);
+  });
+  map.on("dblclick", ({ latlng }) => map.setView(spot ?? latlng, map.getZoom() + 1));
 }
 
 // Once around the world is the same place, but its longitude is not.
