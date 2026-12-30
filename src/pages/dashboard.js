@@ -199,7 +199,7 @@ function initClearButton(page, resultCard) {
   page.clearHistory.addEventListener("click", async () => {
     const agreed = await askToConfirm(
       "Clear your whole history?",
-      "Your recognitions leave this list and the search, but your statistics, collection and achievements still count them. To remove one for good, delete it instead.",
+      "Your recognitions leave this list and the search, and your notes on them and the places you saved are deleted. Your statistics, collection and achievements still count them. To remove one for good, delete it instead.",
     );
 
     if (!agreed) {
