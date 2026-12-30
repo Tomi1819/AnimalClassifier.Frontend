@@ -49,3 +49,18 @@
   stroke-width: 1.8;
   width: 19px;
 }
+
+/* Led by an icon at its natural width, whether it is a button or a link. */
+.btn-ghost--icon {
+  align-items: center;
+  display: inline-flex;
+  gap: 7px;
+  text-decoration: none;
+}
+
+.btn-ghost--icon .btn-ghost__icon {
+  flex: none;
+  height: 17px;
+  stroke-width: 2;
+  width: 17px;
+}

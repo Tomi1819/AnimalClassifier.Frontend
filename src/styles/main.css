@@ -36,6 +36,7 @@
 @import "./components/kpi.css";
 @import "./components/pager.css";
 @import "./components/button-ghost.css";
+@import "./components/button-quiet.css";
 @import "./components/busy-button.css";
 @import "./components/danger.css";
 @import "./components/passkeys.css";
