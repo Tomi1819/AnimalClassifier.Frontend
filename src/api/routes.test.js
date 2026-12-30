@@ -5,6 +5,7 @@ import { confirmEmail } from "../auth/authentication.js";
 import { listPasskeys, removePasskey } from "../auth/passkeys.js";
 import { getRecognitionAchievements } from "./achievements.js";
 import { getKnownAnimals, giveFeedback, withdrawFeedback } from "./feedback.js";
+import { removeNote, setNote } from "./notes.js";
 import { removePlace, setPlace } from "./places.js";
 import {
   deleteRecognition,
@@ -48,6 +49,8 @@ describe("the API's routes", () => {
     ["withdrawing it", () => withdrawFeedback(42), "DELETE", "/api/recognitions/42/feedback"],
     ["where an animal was found", () => setPlace(42, {}), "PUT", "/api/recognitions/42/place"],
     ["removing it", () => removePlace(42), "DELETE", "/api/recognitions/42/place"],
+    ["a note on a recognition", () => setNote(42, "At the zoo"), "PUT", "/api/recognitions/42/note"],
+    ["removing that", () => removeNote(42), "DELETE", "/api/recognitions/42/note"],
     ["the animals the model knows", () => getKnownAnimals(), "GET", "/api/animals"],
     ["the animals recognised most", () => getMostCommonAnimals(), "GET", "/api/statistics/top-animals"],
     ["a new password", () => changePassword("old", "new"), "PUT", "/api/account/password"],

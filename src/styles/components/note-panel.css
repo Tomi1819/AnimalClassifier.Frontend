@@ -1,0 +1,29 @@
+/* The part of a recognition that holds the user's own note about it. */
+
+.note-panel {
+  margin-top: 14px;
+}
+
+.note-panel__head {
+  align-items: center;
+  display: flex;
+  gap: 14px;
+}
+
+.note-panel__label {
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* Shown on the lines it was written on, and broken where a word is too long
+   for the line. */
+.note-panel__text {
+  border-left: 3px solid var(--hairline-strong);
+  color: var(--ink-muted);
+  font-size: 0.95rem;
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  padding-left: 10px;
+  white-space: pre-wrap;
+}

@@ -44,6 +44,8 @@
 @import "./components/feedback-panel.css";
 @import "./components/place-panel.css";
 @import "./components/place-picker.css";
+@import "./components/note-panel.css";
+@import "./components/note-editor.css";
 @import "./components/video-breakdown.css";
 @import "./components/confirm-dialog.css";
 @import "./components/image-viewer.css";
