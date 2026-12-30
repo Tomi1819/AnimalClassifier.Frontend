@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFeedbackPanel } from "../feedback/feedback-panel.js";
+import { createNotePanel } from "../note/note-panel.js";
 import { createPlacePanel } from "../place/place-panel.js";
 import { showImage } from "../shared/image-viewer.js";
 import { deleteAfterAsking } from "./deletion.js";
@@ -8,6 +9,7 @@ import { initRecognitionNote } from "./recognition-note.js";
 import { createRecognitionView } from "./recognition-view.js";
 
 vi.mock("../feedback/feedback-panel.js", () => ({ createFeedbackPanel: vi.fn() }));
+vi.mock("../note/note-panel.js", () => ({ createNotePanel: vi.fn() }));
 vi.mock("../place/place-panel.js", () => ({ createPlacePanel: vi.fn() }));
 vi.mock("../shared/image-viewer.js", () => ({ showImage: vi.fn() }));
 vi.mock("./deletion.js", () => ({ deleteAfterAsking: vi.fn() }));
@@ -25,6 +27,7 @@ beforeEach(() => {
   initRecognitionNote.mockReturnValue(note);
   createFeedbackPanel.mockImplementation(() => document.createElement("div"));
   createPlacePanel.mockImplementation(() => document.createElement("div"));
+  createNotePanel.mockImplementation(() => document.createElement("div"));
 
   // jsdom plays nothing, so it has no pause of its own.
   pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
@@ -207,9 +210,11 @@ describe("the image in createRecognitionView", () => {
   });
 });
 
-describe("the place in createRecognitionView", () => {
-  const SOFIA = { latitude: 42.6977, longitude: 23.3219 };
-  const panelDrawn = () => createPlacePanel.mock.results.at(-1).value;
+describe.each([
+  ["place", createPlacePanel, "onPlaceChange", { latitude: 42.6977, longitude: 23.3219 }],
+  ["note", createNotePanel, "onNoteChange", "Behind the shed."],
+])("the %s in createRecognitionView", (name, createPanel, callback, changed) => {
+  const panelDrawn = () => createPanel.mock.results.at(-1).value;
 
   // Unlike the feedback, which only an image takes.
   it.each([
@@ -219,20 +224,20 @@ describe("the place in createRecognitionView", () => {
     const view = createRecognitionView();
     view.show(recognition);
 
-    expect(createPlacePanel).toHaveBeenLastCalledWith(recognition, expect.anything());
+    expect(createPanel).toHaveBeenLastCalledWith(recognition, expect.anything());
     expect(view.element.contains(panelDrawn())).toBe(true);
   });
 
   it("is kept on the recognition once changed, and the page is told", () => {
     const recognition = { ...IMAGE };
-    const onPlaceChange = vi.fn();
-    const view = createRecognitionView({ onPlaceChange });
+    const onChange = vi.fn();
+    const view = createRecognitionView({ [callback]: onChange });
     view.show(recognition);
 
-    createPlacePanel.mock.lastCall[1].onChange(SOFIA);
+    createPanel.mock.lastCall[1].onChange(changed);
 
-    expect(recognition.place).toEqual(SOFIA);
-    expect(onPlaceChange).toHaveBeenCalledWith(recognition);
+    expect(recognition[name]).toEqual(changed);
+    expect(onChange).toHaveBeenCalledWith(recognition);
   });
 
   it("goes when the view is hidden", () => {

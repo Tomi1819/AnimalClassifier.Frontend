@@ -22,6 +22,7 @@ export function fromRecognition(item) {
     topAnimals: item.topAnimals,
     feedback: item.feedback,
     place: item.place,
+    note: item.note,
   };
 }
 

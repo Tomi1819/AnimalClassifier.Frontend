@@ -27,6 +27,7 @@ if (initPage(PAGE_ACCESS.SIGNED_IN)) {
   const resultCard = initResultCard({
     onFeedbackChange: (recognition) => replaceHistoryCard(page, resultCard, recognition),
     onPlaceChange: (recognition) => replaceHistoryCard(page, resultCard, recognition),
+    onNoteChange: (recognition) => replaceHistoryCard(page, resultCard, recognition),
     onDeleted: (recognition) => removeEntry(page, resultCard, recognition),
   });
 
@@ -134,6 +135,7 @@ function createEntry(page, resultCard, recognition) {
       showRecognition(recognition, {
         onFeedbackChange: (changed) => showChange(page, resultCard, changed),
         onPlaceChange: (changed) => showChange(page, resultCard, changed),
+        onNoteChange: (changed) => showChange(page, resultCard, changed),
         onDeleted: (deleted) => removeEntry(page, resultCard, deleted),
       }),
     onDelete: () => deleteEntry(page, resultCard, recognition),
@@ -141,7 +143,8 @@ function createEntry(page, resultCard, recognition) {
 }
 
 // What the user said in the dialog, of the animal or of where they found it,
-// reaches the result card too, when it shows the same recognition.
+// or noted there, reaches the result card too, when it shows the same
+// recognition.
 function showChange(page, resultCard, recognition) {
   replaceHistoryCard(page, resultCard, recognition);
 
