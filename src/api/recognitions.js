@@ -68,8 +68,8 @@ export function getHistory(page) {
 
 /**
  * Clears the signed-in user's history, which takes its images out of the
- * search as well. The recognitions are kept, so the statistics page still
- * counts them.
+ * search as well, and forgets their places and notes. The recognitions are
+ * kept, so the statistics page still counts them.
  */
 export function clearHistory() {
   return apiFetch(HISTORY_PATH, { method: "DELETE" });

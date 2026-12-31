@@ -81,6 +81,7 @@ describe("showRecognition", () => {
   it.each([
     ["the feedback", "onFeedbackChange"],
     ["the place", "onPlaceChange"],
+    ["the note", "onNoteChange"],
   ])("tells only the page that opened it last of a change to %s", (_, callback) => {
     const first = vi.fn();
     const second = vi.fn();

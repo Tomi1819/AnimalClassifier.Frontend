@@ -27,15 +27,22 @@ let dialog = null;
  *   so that the page can show the change wherever else it shows it.
  * @param onPlaceChange called with the recognition once the user sets, changes
  *   or removes where they found it, which is then its `place`.
+ * @param onNoteChange called with the recognition once the user writes, changes
+ *   or removes their note, which is then its `note`.
  * @param onDeleted called with the recognition once the user has deleted it,
  *   when the dialog has closed, so that the page can take it away.
  */
 export function showRecognition(
   recognition,
-  { onFeedbackChange = () => {}, onPlaceChange = () => {}, onDeleted = () => {} } = {},
+  {
+    onFeedbackChange = () => {},
+    onPlaceChange = () => {},
+    onNoteChange = () => {},
+    onDeleted = () => {},
+  } = {},
 ) {
   dialog ??= build();
-  dialog.show(recognition, { onFeedbackChange, onPlaceChange, onDeleted });
+  dialog.show(recognition, { onFeedbackChange, onPlaceChange, onNoteChange, onDeleted });
 }
 
 function build() {
@@ -63,6 +70,7 @@ function build() {
   const view = createRecognitionView({
     onFeedbackChange: (recognition) => page.onFeedbackChange(recognition),
     onPlaceChange: (recognition) => page.onPlaceChange(recognition),
+    onNoteChange: (recognition) => page.onNoteChange(recognition),
     onDeleted: (recognition) => {
       element.close();
       page.onDeleted(recognition);

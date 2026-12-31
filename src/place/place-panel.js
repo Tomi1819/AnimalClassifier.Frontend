@@ -77,20 +77,20 @@ export function createPlacePanel(recognition, { onChange = () => {} } = {}) {
 function build() {
   const panel = createElement("div", "place-panel");
   panel.innerHTML = `
-    <button type="button" class="btn-ghost place-panel__action" data-part="add">
-      ${svgIcon("mapPin", "place-panel__icon")}
+    <button type="button" class="btn-ghost btn-ghost--icon" data-part="add">
+      ${svgIcon("mapPin", "btn-ghost__icon")}
       Add where you found it
     </button>
 
     <div class="place-panel__known" data-part="known">
-      <a class="btn-ghost place-panel__action" data-part="see" target="_blank" rel="noreferrer">
-        ${svgIcon("mapPin", "place-panel__icon")}
+      <a class="btn-ghost btn-ghost--icon" data-part="see" target="_blank" rel="noreferrer">
+        ${svgIcon("mapPin", "btn-ghost__icon")}
         See where you found it
         <span class="visually-hidden">on Google Maps, in a new tab</span>
       </a>
-      <button type="button" class="place-panel__edit" data-part="change"
+      <button type="button" class="btn-quiet" data-part="change"
         aria-label="Change where you found it">Change</button>
-      <button type="button" class="place-panel__edit" data-part="remove"
+      <button type="button" class="btn-quiet" data-part="remove"
         aria-label="Remove where you found it">Remove</button>
     </div>
 

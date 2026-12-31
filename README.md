@@ -227,8 +227,8 @@ Choosing one of the user's images opens its recognition in full over the page,
 as the dashboard's result card shows the latest upload: an entry of the
 dashboard's history, an image the search found, a collection card's photo, or
 an image on the feedback page. It shows the image or video, the animal and how
-sure the model was, where the user found it, what the recognition did for the
-collection and the achievements, and the feedback panel. The image opens as large as the window
+sure the model was, where the user found it, their note, what the recognition
+did for the collection and the achievements, and the feedback panel. The image opens as large as the window
 allows from there, a link leads to the user's other images of the animal on
 the search page, and Delete removes the recognition after asking.
 
@@ -244,7 +244,8 @@ it and the browser's Back button close it, and the focus returns to what opened
 it, or to what the page drew in its place, which `markRecognition` in
 `src/recognition/recognition-mark.js` lets it find. `closingOnBack` in
 `src/shared/close-on-back.js` has Back close the confirmation and the image
-viewer too, one at a time, as people on a phone expect. `deleteAfterAsking` in
+viewer too, one at a time, as people on a phone expect, and takes a `mayClose`
+for a dialog that has to ask first. `deleteAfterAsking` in
 `src/recognition/deletion.js` asks before deleting, wherever Delete is pressed.
 
 The search and the collection answer whole recognitions, so the dialog needs
@@ -276,6 +277,24 @@ suffers, and another provider is a change of `TILES_URL`, the credit, and the
 `Caddyfile`.
 
 Only the user is ever told the place, which the backend sees to; see its README.
+Clearing the history deletes the places, as it does the notes below, which the
+question before it says.
+
+## 📝 Notes
+
+Under the place, "Add a note" lets the user write down whatever they want to
+remember about a recognition, of an image or a video, in up to 500 characters.
+After, the note is shown there on the lines it was written on, with Edit beside
+it. Saving it empty removes it. The editor says that only the user can see it,
+as the comment on the feedback further down can be read by an administrator, and
+the backend keeps it so; see its README.
+
+`createNotePanel` in `src/note/note-panel.js` draws that part and saves the note,
+and `editNote` in `src/note/note-editor.js` has it written, in a modal dialog
+built once. What was written is not lost by accident: Escape and Back ask first,
+one that could not be saved stays in the editor to try again, and an upload that
+finishes meanwhile redraws the result card without touching the editor. Cancel
+closes it without asking. The note is put on the page as text, never as markup.
 
 ## 🏆 Collection
 
@@ -426,6 +445,7 @@ src/
   api/admin.js            The admin page's users, feedback review and audit log
   api/feedback.js         Giving, listing and withdrawing feedback, and the animals the model knows
   api/places.js           Setting and removing where an animal was found
+  api/notes.js            Setting and removing the user's note on a recognition
   auth/session.js         Token storage and the page guard
   auth/authentication.js  Registering, signing in, confirming an email and resetting a password
   auth/emailed-link.js    Reads the address and token of an emailed link
@@ -439,6 +459,7 @@ src/
   recognition/            One recognition shown in full, on the result card or in its dialog, with its lines, its deletion and a video's breakdown
   feedback/               The panel that asks whether the model was right, and its wording
   place/                  Where the user found an animal: its part of a recognition, and the map a place is picked on
+  note/                   What the user wrote down about a recognition: its part of one, and the editor it is written in
   collection/             Which of the collection's animals its filter shows, and what a find says
   achievements/           The level along the collection's bar, the badge cards, and their wording
   statistics/             The statistics page's activity chart

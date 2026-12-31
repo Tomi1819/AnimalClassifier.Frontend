@@ -178,7 +178,10 @@ describe("choosing an entry of the dashboard's history", () => {
 
   // Turning the page reads the history again, so the two are then not the
   // same object.
-  it("shows where they found it there in the result card too, when it shows it", async () => {
+  it.each([
+    ["where they found it", "place", { latitude: 42.6977, longitude: 23.3219 }, "onPlaceChange"],
+    ["what they noted", "note", "Behind the shed.", "onNoteChange"],
+  ])("shows %s there in the result card too, when it shows it", async (_, name, value, callback) => {
     getHistory.mockResolvedValue(historyPage(1));
     await import("./dashboard.js");
     chooseEntry();
@@ -186,8 +189,8 @@ describe("choosing an entry of the dashboard's history", () => {
     resultCard.show.mockClear();
 
     const [recognition] = showRecognition.mock.calls[0];
-    recognition.place = { latitude: 42.6977, longitude: 23.3219 };
-    dialogOptions().onPlaceChange(recognition);
+    recognition[name] = value;
+    dialogOptions()[callback](recognition);
 
     expect(resultCard.show).toHaveBeenCalledWith(recognition, { animate: false });
   });

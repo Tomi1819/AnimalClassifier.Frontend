@@ -1,4 +1,5 @@
 import { createFeedbackPanel } from "../feedback/feedback-panel.js";
+import { createNotePanel } from "../note/note-panel.js";
 import { createPlacePanel } from "../place/place-panel.js";
 import { hideMessage, showError } from "../shared/feedback.js";
 import { formatDate } from "../shared/format.js";
@@ -14,13 +15,16 @@ const HIGH_CONFIDENCE_THRESHOLD = 0.75;
 
 /**
  * One recognition shown in full: the image or video, what the model made of
- * it, where the user found the animal, what it did for their collection and
- * what it earned them, and for an image, what the user says of that.
+ * it, where the user found the animal, their note, what it did for their
+ * collection and what it earned them, and for an image, what the user says of
+ * that.
  *
  * @param onFeedbackChange called with the recognition once the user gives,
  *   changes or withdraws their feedback on it, which is then its `feedback`.
  * @param onPlaceChange called with the recognition once the user sets, changes
  *   or removes where they found it, which is then its `place`.
+ * @param onNoteChange called with the recognition once the user writes, changes
+ *   or removes their note, which is then its `note`.
  * @param onDeleted called with the recognition once the user has deleted it,
  *   which the view asks before doing. Hiding the view after is the caller's,
  *   as is taking the recognition off the page.
@@ -32,13 +36,14 @@ const HIGH_CONFIDENCE_THRESHOLD = 0.75;
 export function createRecognitionView({
   onFeedbackChange = () => {},
   onPlaceChange = () => {},
+  onNoteChange = () => {},
   onDeleted = () => {},
 } = {}) {
   const view = build();
-  const notes = [initCollectionNote(view.collectionSlot), initAchievementNote(view.achievementSlot)];
+  const lines = [initCollectionNote(view.collectionSlot), initAchievementNote(view.achievementSlot)];
   let shown = null;
 
-  const showNotes = (recognition) => notes.forEach((note) => note.show(recognition));
+  const showLines = (recognition) => lines.forEach((line) => line.show(recognition));
 
   const isShowing = (recognitionId) => shown?.id === recognitionId;
 
@@ -49,7 +54,7 @@ export function createRecognitionView({
     onFeedbackChange(recognition);
 
     if (isShowing(recognition.id)) {
-      showNotes(recognition);
+      showLines(recognition);
     }
   };
 
@@ -88,8 +93,8 @@ export function createRecognitionView({
     element: view.root,
     show: (recognition, options) => {
       shown = recognition;
-      render(view, recognition, { ...options, onFeedbackChange: onChange, onPlaceChange });
-      showNotes(recognition);
+      render(view, recognition, { ...options, onFeedbackChange: onChange, onPlaceChange, onNoteChange });
+      showLines(recognition);
     },
     isShowing,
     hide: () => {
@@ -97,8 +102,9 @@ export function createRecognitionView({
       view.video.pause();
       view.videoStatsSlot.replaceChildren();
       view.placeSlot.replaceChildren();
+      view.noteSlot.replaceChildren();
       view.feedbackSlot.replaceChildren();
-      notes.forEach((note) => note.hide());
+      lines.forEach((line) => line.hide());
     },
   };
 }
@@ -145,6 +151,9 @@ function build() {
       <!-- Where the user found the animal, or a way to say so. -->
       <div data-part="place"></div>
 
+      <!-- What the user wrote down about it, or a way to. -->
+      <div data-part="note"></div>
+
       <p data-part="low-confidence" class="callout" hidden>
         The model is not confident in this classification. Try another file.
       </p>
@@ -186,6 +195,7 @@ function build() {
     confidenceFill: part("fill"),
     dateRecognized: part("date"),
     placeSlot: part("place"),
+    noteSlot: part("note"),
     lowConfidenceMessage: part("low-confidence"),
     collectionSlot: part("collection"),
     achievementSlot: part("achievement"),
@@ -196,7 +206,7 @@ function build() {
   };
 }
 
-function render(view, recognition, { animate, onFeedbackChange, onPlaceChange }) {
+function render(view, recognition, { animate, onFeedbackChange, onPlaceChange, onNoteChange }) {
   const isVideo = recognition.type === "video";
 
   // Hiding a video does not stop it, and it would still be heard.
@@ -224,6 +234,7 @@ function render(view, recognition, { animate, onFeedbackChange, onPlaceChange })
   }
 
   renderPlace(view, recognition, onPlaceChange);
+  renderNote(view, recognition, onNoteChange);
   renderFeedback(view, recognition, onFeedbackChange);
 }
 
@@ -234,6 +245,18 @@ function renderPlace(view, recognition, onPlaceChange) {
       onChange: (place) => {
         recognition.place = place;
         onPlaceChange(recognition);
+      },
+    }),
+  );
+}
+
+function renderNote(view, recognition, onNoteChange) {
+  view.noteSlot.replaceChildren(
+    createNotePanel(recognition, {
+      // Kept on the page's own recognition, as its place is above.
+      onChange: (note) => {
+        recognition.note = note;
+        onNoteChange(recognition);
       },
     }),
   );

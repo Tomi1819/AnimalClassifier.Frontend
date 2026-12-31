@@ -17,19 +17,53 @@ const depthOfEntry = () => window.history.state?.[DEPTH_KEY] ?? 0;
  * A link followed from inside an open dialog leaves its entry behind, so
  * coming back to the page takes one more Back to leave it.
  *
+ * @param mayClose asked before Back or Escape closes the dialog, for one that
+ *   holds something the user would lose. Answers whether it may, at once or
+ *   with a promise. A browser lets a page hold Escape off only so often, so a
+ *   user who keeps pressing it still gets out. The dialog's own buttons close
+ *   it without asking.
  * @returns a function that opens the dialog, in place of its `showModal`.
  */
-export function closingOnBack(dialog) {
+export function closingOnBack(dialog, { mayClose } = {}) {
   // Of the entry it added, while it is open.
   let depth = 0;
   let closedByBack = false;
 
-  window.addEventListener("popstate", () => {
-    if (dialog.open && depthOfEntry() < depth) {
-      closedByBack = true;
+  // Whatever else the page keeps in the entry stays with it.
+  const addEntry = () => {
+    depth = depthOfEntry() + 1;
+    window.history.pushState({ ...window.history.state, [DEPTH_KEY]: depth }, "");
+  };
+
+  const closeIfAllowed = async () => {
+    if (await mayClose()) {
       dialog.close();
     }
+  };
+
+  window.addEventListener("popstate", () => {
+    if (!dialog.open || depthOfEntry() >= depth) {
+      return;
+    }
+
+    if (mayClose) {
+      // Back has taken the entry away already, and the dialog may stay.
+      addEntry();
+      closeIfAllowed();
+      return;
+    }
+
+    closedByBack = true;
+    dialog.close();
   });
+
+  if (mayClose) {
+    // What Escape sends before it closes the dialog.
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      closeIfAllowed();
+    });
+  }
 
   dialog.addEventListener("close", () => {
     if (!closedByBack) {
@@ -45,9 +79,7 @@ export function closingOnBack(dialog) {
       return;
     }
 
-    // Whatever else the page keeps in the entry stays with it.
-    depth = depthOfEntry() + 1;
-    window.history.pushState({ ...window.history.state, [DEPTH_KEY]: depth }, "");
+    addEntry();
     dialog.showModal();
   };
 }
