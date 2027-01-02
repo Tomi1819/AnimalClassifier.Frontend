@@ -60,6 +60,19 @@ describe("createRecognitionView", () => {
     expect(image.classList).not.toContain("is-loading");
   });
 
+  // Such as the result card, drawn again once feedback is given.
+  it("does not blink when the recognition it shows is drawn again", () => {
+    vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(false);
+    const view = createRecognitionView();
+    const image = view.media.querySelector("img");
+    view.show(IMAGE, {});
+    image.dispatchEvent(new Event("load"));
+
+    view.show({ ...IMAGE, url: "/badger-again" }, {});
+
+    expect(image.classList).not.toContain("is-loading");
+  });
+
   it("asks about the one the user stays on, not those they pass by", () => {
     vi.useFakeTimers();
     const view = createRecognitionView();

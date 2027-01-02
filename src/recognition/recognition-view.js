@@ -114,8 +114,9 @@ export function createRecognitionView({
     element: view.root,
     media: view.media,
     show: (recognition, { animate, linesDelay } = {}) => {
+      const isAnother = !isShowing(recognition.id);
       shown = recognition;
-      render(view, recognition, { animate, onFeedbackChange: onChange, onPlaceChange, onNoteChange });
+      render(view, recognition, { animate, isAnother, onFeedbackChange: onChange, onPlaceChange, onNoteChange });
       showLines(recognition, linesDelay);
     },
     isShowing,
@@ -230,7 +231,7 @@ function build() {
   };
 }
 
-function render(view, recognition, { animate, onFeedbackChange, onPlaceChange, onNoteChange }) {
+function render(view, recognition, { animate, isAnother, onFeedbackChange, onPlaceChange, onNoteChange }) {
   const isVideo = recognition.type === "video";
 
   // Hiding a video does not stop it, and it would still be heard.
@@ -240,7 +241,9 @@ function render(view, recognition, { animate, onFeedbackChange, onPlaceChange, o
   (isVideo ? view.video : view.image).src = recognition.url;
   // The browser shows the image before until this one arrives, which would be
   // under the wrong name.
-  view.image.classList.toggle(LOADING_CLASS, !isVideo && !view.image.complete);
+  if (isAnother) {
+    view.image.classList.toggle(LOADING_CLASS, !isVideo && !view.image.complete);
+  }
 
   view.dateRecognized.textContent = formatDate(recognition.date);
   view.videoStatsSlot.replaceChildren();
