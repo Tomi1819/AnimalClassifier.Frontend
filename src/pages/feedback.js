@@ -6,12 +6,15 @@ import { createElement } from "../shared/dom.js";
 import { hideMessage, showError } from "../shared/feedback.js";
 import { formatDate } from "../shared/format.js";
 import { fromRecognition } from "../shared/history.js";
+import { trackLatest } from "../shared/latest.js";
 import { initPage, PAGE_ACCESS } from "../shared/page.js";
 import { renderPager } from "../shared/pager.js";
 
 // The page of feedback on screen, which withdrawing one, changing one in full
 // or deleting its recognition reloads.
 let feedbackPage = 1;
+
+const startFeedbackRequest = trackLatest();
 
 if (initPage(PAGE_ACCESS.SIGNED_IN)) {
   await showFeedback(collectPageElements(), 1);
@@ -26,36 +29,56 @@ function collectPageElements() {
   };
 }
 
+// Answers with the list as the recognition dialog moves through it, or with null
+// when it could not be loaded, or has been asked for again since. Going past
+// either end of the page on screen turns it, so that the page is at the same
+// place once the dialog closes.
 async function showFeedback(page, pageNumber) {
+  const isLatest = startFeedbackRequest();
   let result;
 
   try {
     result = await getFeedback(pageNumber);
   } catch (error) {
+    if (!isLatest()) {
+      return null;
+    }
+
     console.error("Could not load the feedback:", error);
     showError(page.status, error.message);
-    return;
+    return null;
+  }
+
+  if (!isLatest()) {
+    return null;
   }
 
   // Withdrawing the last feedback on a page leaves it empty, so the one
   // before it is shown instead.
   if (result.items.length === 0 && pageNumber > 1) {
-    await showFeedback(page, pageNumber - 1);
-    return;
+    return showFeedback(page, pageNumber - 1);
   }
 
   // Of a page that could not be loaded before this one.
   hideMessage(page.status);
 
   feedbackPage = pageNumber;
-  page.list.replaceChildren(...result.items.map((item) => createItem(page, item)));
+  const list = {
+    recognitions: result.items.map(fromRecognition),
+    page: pageNumber,
+    pageSize: result.pageSize,
+    totalCount: result.totalCount,
+    turnTo: (next) => showFeedback(page, next),
+  };
+  page.list.replaceChildren(...list.recognitions.map((recognition) => createItem(page, recognition, list)));
   page.empty.hidden = result.totalCount > 0;
   page.pager.hidden = result.totalCount <= result.pageSize;
   renderPager(page.pager, result, (next) => showFeedback(page, next));
+
+  return list;
 }
 
-function createItem(page, item) {
-  const recognition = fromRecognition(item);
+function createItem(page, recognition, list) {
   const { id, url, animal, date, score, feedback } = recognition;
   const reload = () => showFeedback(page, feedbackPage);
 
@@ -70,7 +93,7 @@ function createItem(page, item) {
   open.setAttribute("aria-label", `Show the ${animal} recognised ${formatDate(date)}`);
   open.append(image);
   open.addEventListener("click", () =>
-    showRecognition(recognition, { onFeedbackChange: reload, onDeleted: reload }),
+    showRecognition(recognition, { list, onFeedbackChange: reload, onDeleted: reload }),
   );
 
   const body = createElement("div", "feedback-item__body");
