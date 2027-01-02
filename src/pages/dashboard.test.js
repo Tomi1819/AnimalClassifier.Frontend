@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import dashboardPage from "../../pages/dashboard.html?raw";
 import { clearHistory, deleteRecognition, getHistory } from "../api/recognitions.js";
+import { initUploadForms } from "../dashboard/upload-form.js";
 import { showRecognition } from "../recognition/recognition-dialog.js";
 
 const { resultCard } = vi.hoisted(() => ({
@@ -149,6 +150,41 @@ describe("choosing an entry of the dashboard's history", () => {
       expect.objectContaining({ id: RECOGNITION.id, animal: "badger" }),
       expect.any(Object),
     );
+  });
+
+  it("leads on to the next page of the history, which the list turns to as well", async () => {
+    getHistory.mockResolvedValueOnce(historyPage(1));
+    await import("./dashboard.js");
+    chooseEntry();
+    const { list } = dialogOptions();
+    expect(list).toMatchObject({ recognitions: [{ id: RECOGNITION.id }], page: 1, pageSize: 1, totalCount: 2 });
+
+    getHistory.mockResolvedValueOnce({ ...historyPage(2), items: [{ ...RECOGNITION, id: 2 }] });
+    const next = await list.turnTo(2);
+
+    expect(next).toMatchObject({ recognitions: [{ id: 2 }], page: 2 });
+    expect(element("historyPager").textContent).toContain("Page 2");
+  });
+
+  it("leads nowhere when the next page cannot be loaded", async () => {
+    getHistory.mockResolvedValueOnce(historyPage(1)).mockRejectedValueOnce(new Error(OFFLINE));
+    await import("./dashboard.js");
+    chooseEntry();
+
+    expect(await dialogOptions().list.turnTo(2)).toBeNull();
+    expect(entries()).toHaveLength(1);
+  });
+
+  it("leads on from an upload to the ones before it", async () => {
+    getHistory.mockResolvedValueOnce({ ...historyPage(1), pageSize: 20, totalCount: 1 });
+    await import("./dashboard.js");
+
+    initUploadForms.mock.lastCall[0].onRecognised({ id: 9, type: "image", url: "/otter", animal: "otter" });
+    chooseEntry();
+
+    const { list } = dialogOptions();
+    expect(list.recognitions.map(({ id }) => id)).toEqual([9, RECOGNITION.id]);
+    expect(list.totalCount).toBe(2);
   });
 
   it("takes it out of the history once it is deleted there", async () => {
