@@ -84,16 +84,21 @@
     gap: 12px;
     height: 44px;
     left: 14px;
+    /* Short of the button that closes the dialog, so that a longer message
+       wraps instead of running under it. */
+    max-width: calc(100% - 78px);
     position: absolute;
     top: 12px;
     z-index: 1;
   }
 
   .series-nav__arrow {
+    flex: none;
     position: static;
   }
 
   .series-nav__count {
+    line-height: 1.2;
     margin: 0;
   }
 }
