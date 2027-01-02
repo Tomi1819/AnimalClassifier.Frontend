@@ -18,6 +18,11 @@
   width: 100%;
 }
 
+/* Until it arrives, as the one shown before would stand in for it. */
+.recognition-view__media img.is-loading {
+  opacity: 0;
+}
+
 /* The image, which opens whole when pressed. */
 .recognition-view__zoom {
   background: none;
