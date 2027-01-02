@@ -31,6 +31,12 @@ const ICONS = {
   close: `
     <path d="m6 6 12 12M18 6 6 18" />
   `,
+  chevronLeft: `
+    <path d="m15 6-6 6 6 6" />
+  `,
+  chevronRight: `
+    <path d="m9 6 6 6-6 6" />
+  `,
   found: `
     <circle cx="12" cy="12" r="9" />
     <path d="m8.5 12 2.5 2.5 4.5-5" />
