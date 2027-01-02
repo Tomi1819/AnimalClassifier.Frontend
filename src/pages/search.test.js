@@ -55,6 +55,19 @@ describe("the search's images", () => {
     );
   });
 
+  it("lead on to the animal's other images, the ones not shown yet included", async () => {
+    const images = Array.from({ length: 10 }, (_, index) => ({ ...BADGER, id: index + 1 }));
+    searchAnimals.mockResolvedValue([{ animalName: "badger", count: 10, images }]);
+    await openSearchFor("badger");
+
+    tiles()[1].click();
+
+    const [recognition, { list }] = showRecognition.mock.lastCall;
+    expect(tiles()).toHaveLength(8);
+    expect(list.recognitions).toHaveLength(10);
+    expect(list.recognitions[1]).toBe(recognition);
+  });
+
   it("search again once one is deleted there", async () => {
     await openSearchFor("badger");
     tiles()[0].click();

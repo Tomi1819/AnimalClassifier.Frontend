@@ -176,9 +176,21 @@ function renderAnimals(page) {
   }
 
   const shown = filterAnimals(shownAnimals, shownFilter);
-  const onChange = () => showCollectionAndAchievements(page);
+  const bestImages = new Map(
+    shown.filter(({ bestImage }) => bestImage).map((animal) => [animal, fromRecognition(animal.bestImage)]),
+  );
+  // Giving feedback on an image, or deleting it, changes what is found. The
+  // other images are those of the animals shown.
+  const open = (recognition) => {
+    const onChange = () => showCollectionAndAchievements(page);
+    showRecognition(recognition, {
+      list: { recognitions: [...bestImages.values()] },
+      onFeedbackChange: onChange,
+      onDeleted: onChange,
+    });
+  };
 
-  page.grid.replaceChildren(...shown.map((animal) => createAnimalCard(animal, onChange)));
+  page.grid.replaceChildren(...shown.map((animal) => createAnimalCard(animal, bestImages.get(animal), open)));
   page.grid.hidden = shown.length === 0;
   page.empty.replaceChildren(...describeEmpty(shownFilter));
   page.empty.hidden = shown.length > 0;
@@ -202,24 +214,22 @@ function describeEmpty(filter) {
    Cards
    ------------------------------------------------------------------------- */
 
-// onChange is called once the user gives their feedback on the animal's image,
-// or deletes it.
-function createAnimalCard(animal, onChange) {
+// bestImage is the recognition of the image that shows the animal best, if
+// there is one, which onOpen is called with once the user chooses it.
+function createAnimalCard(animal, bestImage, onOpen) {
   const found = isFound(animal);
 
   const card = createElement("li", found ? "collection-card is-found" : "collection-card");
-  card.append(createPhoto(animal, found, onChange), createCardBody(animal, found));
+  card.append(createPhoto(animal, bestImage, found, onOpen), createCardBody(animal, found));
   return card;
 }
 
 // The image that shows the animal best, which opens its recognition in full
 // over the page. An animal without one shows whether it is found instead.
-function createPhoto({ animalName, bestImage }, found, onChange) {
-  if (!bestImage) {
+function createPhoto({ animalName }, recognition, found, onOpen) {
+  if (!recognition) {
     return createPhotoPlaceholder(found);
   }
-
-  const recognition = fromRecognition(bestImage);
 
   const image = createElement("img");
   image.src = recognition.url;
@@ -234,9 +244,7 @@ function createPhoto({ animalName, bestImage }, found, onChange) {
   // The cards are drawn again after a change, which the focus finds its way
   // back to by it.
   markRecognition(button, recognition.id);
-  button.addEventListener("click", () =>
-    showRecognition(recognition, { onFeedbackChange: onChange, onDeleted: onChange }),
-  );
+  button.addEventListener("click", () => onOpen(recognition));
 
   // A link that has run out, or a file deleted since, leaves the card as one
   // without an image rather than a broken one.

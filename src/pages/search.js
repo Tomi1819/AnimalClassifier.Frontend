@@ -1,5 +1,6 @@
 import { searchAnimals } from "../api/recognitions.js";
 import { showRecognition } from "../recognition/recognition-dialog.js";
+import { markRecognition } from "../recognition/recognition-mark.js";
 import { pluralize } from "../shared/format.js";
 import { fromRecognition } from "../shared/history.js";
 import { initPage, PAGE_ACCESS } from "../shared/page.js";
@@ -182,7 +183,7 @@ function createAnimalGallery({ animalName, count = 0, images = [] }) {
   const appendTiles = (start, end) => {
     const tiles = recognitions
       .slice(start, end)
-      .map((recognition, offset) => createImageTile(recognition, start + offset, recognitions.length));
+      .map((_, offset) => createImageTile(recognitions, start + offset));
     grid.append(...tiles);
     return tiles;
   };
@@ -207,9 +208,11 @@ function createAnimalGallery({ animalName, count = 0, images = [] }) {
 }
 
 // Each image opens its recognition in full, where the user can say whether
-// the model was right, or delete it, which the results are searched for again
-// to show.
-function createImageTile(recognition, position, total) {
+// the model was right, move on to the animal's other images, or delete it,
+// which the results are searched for again to show.
+function createImageTile(recognitions, position) {
+  const recognition = recognitions[position];
+
   const image = document.createElement("img");
   image.src = recognition.url;
   // The tile's label names the image, so the image itself stays silent.
@@ -227,10 +230,12 @@ function createImageTile(recognition, position, total) {
   const tile = document.createElement("button");
   tile.type = "button";
   tile.className = "gallery__tile";
-  tile.setAttribute("aria-label", `Open ${recognition.animal} image ${position + 1} of ${total}`);
+  tile.setAttribute("aria-label", `Open ${recognition.animal} image ${position + 1} of ${recognitions.length}`);
   tile.append(image);
+  // The focus goes to the one the user ended on by it.
+  markRecognition(tile, recognition.id);
   tile.addEventListener("click", () =>
-    showRecognition(recognition, { onDeleted: () => search(shownQuery) }),
+    showRecognition(recognition, { list: { recognitions }, onDeleted: () => search(shownQuery) }),
   );
 
   const item = document.createElement("li");
