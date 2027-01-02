@@ -83,6 +83,19 @@ describe("the collection's best images", () => {
     );
   });
 
+  it("lead on to those of the other animals the filter shows", async () => {
+    const [badger, fox, otter] = COLLECTION.animals;
+    const foundOtter = { ...otter, count: 1, bestImage: { ...BADGER_IMAGE, id: 9, recognizedAnimal: "otter" } };
+    getCollection.mockResolvedValue({ ...COLLECTION, animals: [badger, fox, foundOtter] });
+    await openCollection();
+
+    photoButton().click();
+
+    const [recognition, { list }] = showRecognition.mock.lastCall;
+    expect(list.recognitions.map(({ id }) => id)).toEqual([BADGER_IMAGE.id, 9]);
+    expect(list.recognitions[0]).toBe(recognition);
+  });
+
   it("are missing for an animal without one, which has nothing to open", async () => {
     await openCollection();
 

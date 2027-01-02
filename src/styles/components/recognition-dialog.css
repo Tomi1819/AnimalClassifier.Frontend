@@ -4,15 +4,20 @@
 /* Given its colours outright, since a dialog otherwise takes the browser's own
    for the colour scheme rather than the page's. Its body scrolls rather than
    the dialog itself, so that the button to close it stays in its corner. The
-   reset at the top removes the margin that centres a modal dialog. */
+   reset at the top removes the margin that centres a modal dialog. It keeps its
+   height whatever it shows, so that the arrows stay under the pointer while the
+   user moves from one recognition to the next. */
 .recognition-dialog {
+  --body-padding: 28px;
+  --count-height: 36px;
+  --dialog-height: min(700px, 100dvh - 48px);
   background: var(--surface);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
   color: var(--ink);
+  height: var(--dialog-height);
   margin: auto;
-  max-height: calc(100dvh - 48px);
   max-width: 1040px;
   overflow: hidden;
   padding: 0;
@@ -34,7 +39,8 @@
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 28px;
+  padding: var(--body-padding);
+  scrollbar-gutter: stable;
 }
 
 .recognition-dialog__close {
@@ -86,12 +92,37 @@
    to the card's shape. */
 .recognition-dialog .recognition-view {
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-rows: auto 1fr;
 }
 
 .recognition-dialog .recognition-view__media img,
 .recognition-dialog .recognition-view__media video {
-  max-height: min(70vh, 640px);
+  height: var(--media-height);
+  max-height: none;
   object-fit: contain;
+}
+
+/* It fills the height there is, over the count of where the user is, and stays
+   in place while longer details scroll beside it. */
+.recognition-dialog .recognition-view__media {
+  --media-height: calc(var(--dialog-height) - 2 * var(--body-padding) - var(--count-height) - 2px);
+
+  grid-row: 1 / span 2;
+  position: sticky;
+  top: 0;
+}
+
+/* A video's breakdown goes under its details, beside the video, where it is
+   seen without scrolling past it. */
+.recognition-dialog .recognition-view__extras {
+  grid-column: 2;
+}
+
+/* Sideways is for moving to the next one; see `src/recognition/swipe.js`. The
+   button has the image's background while it loads. */
+.recognition-dialog .recognition-view__zoom {
+  background: var(--surface-muted);
+  touch-action: pan-y pinch-zoom;
 }
 
 /* Keeps Delete clear of the button that closes the dialog. */
@@ -117,6 +148,22 @@
 
   .recognition-dialog .recognition-view {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .recognition-dialog .recognition-view__media {
+    grid-row: auto;
+    position: static;
+  }
+
+  .recognition-dialog .recognition-view__extras {
+    grid-column: 1;
+  }
+
+  .recognition-dialog .recognition-view__media img,
+  .recognition-dialog .recognition-view__media video {
+    height: auto;
+    max-height: 70vh;
   }
 
   .recognition-dialog .recognition-view__head {

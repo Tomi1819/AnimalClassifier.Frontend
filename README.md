@@ -232,6 +232,23 @@ did for the collection and the achievements, and the feedback panel. The image o
 allows from there, a link leads to the user's other images of the animal on
 the search page, and Delete removes the recognition after asking.
 
+From there the user can move on to the recognitions beside it, with the arrows
+at the sides of the image, the arrow keys, or a swipe on a phone, where the
+arrows are in the bar at the top. What comes next is what the page shows next:
+the history's older recognition, the animal's other images the search found,
+the next animal's best image in the collection, or the next on the feedback
+page. At the end of a page of the history or of the feedback the next page is
+loaded, and the list underneath turns to it.
+
+- The page hands `showRecognition` its `list`, and `createSeries` in
+  `src/recognition/series.js` keeps the user's place in it. A list shown a page
+  at a time also gives `turnTo`, which turns the page.
+- `src/recognition/series-nav.js` draws the arrows and the count, and
+  `src/recognition/swipe.js` tells a swipe from a scroll or a tap.
+- The dialog keeps its height, so the arrows stay under the pointer.
+- What a recognition found and earned is asked for only once the user stays on
+  it, rather than for each they pass by.
+
 The page underneath catches up with a change made there: the dashboard redraws
 or removes the entry, and the result card if it shows the same one, the search
 runs again after a deletion, and the collection and feedback pages load again.
@@ -241,8 +258,8 @@ recognition for both the result card and the dialog, and `showRecognition` in
 `src/recognition/recognition-dialog.js` opens the dialog, which is built once,
 in script. It is a modal `<dialog>`: its close button, Escape, a click beside
 it and the browser's Back button close it, and the focus returns to what opened
-it, or to what the page drew in its place, which `markRecognition` in
-`src/recognition/recognition-mark.js` lets it find. `closingOnBack` in
+it, or to what the page drew in its place, or to the one the user moved on to,
+which `markRecognition` in `src/recognition/recognition-mark.js` lets it find. `closingOnBack` in
 `src/shared/close-on-back.js` has Back close the confirmation and the image
 viewer too, one at a time, as people on a phone expect, and takes a `mayClose`
 for a dialog that has to ask first. `deleteAfterAsking` in
@@ -456,7 +473,7 @@ src/
   account/                The account page's header and one module per setting
   admin/                  The admin page's table pieces and its feedback review
   dashboard/              The dashboard's upload forms and result card
-  recognition/            One recognition shown in full, on the result card or in its dialog, with its lines, its deletion and a video's breakdown
+  recognition/            One recognition shown in full, on the result card or in its dialog, with its lines, its deletion, a video's breakdown and the way to the ones beside it
   feedback/               The panel that asks whether the model was right, and its wording
   place/                  Where the user found an animal: its part of a recognition, and the map a place is picked on
   note/                   What the user wrote down about a recognition: its part of one, and the editor it is written in

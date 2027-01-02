@@ -13,6 +13,8 @@ import { renderVideoBreakdown } from "./video-breakdown.js";
 const LOW_CONFIDENCE_THRESHOLD = 0.5;
 const HIGH_CONFIDENCE_THRESHOLD = 0.75;
 
+const LOADING_CLASS = "is-loading";
+
 /**
  * One recognition shown in full: the image or video, what the model made of
  * it, where the user found the animal, their note, what it did for their
@@ -28,10 +30,13 @@ const HIGH_CONFIDENCE_THRESHOLD = 0.75;
  * @param onDeleted called with the recognition once the user has deleted it,
  *   which the view asks before doing. Hiding the view after is the caller's,
  *   as is taking the recognition off the page.
- * @returns `element`, the view to place on the page, with `show(recognition,
- *   { animate })`, `hide()` and `isShowing(recognitionId)`. A result that has
+ * @returns `element`, the view to place on the page, and `media`, the part of
+ *   it that holds the image or video, with `show(recognition, { animate,
+ *   linesDelay })`, `hide()` and `isShowing(recognitionId)`. A result that has
  *   just arrived is shown animated; one loaded back appears settled, as it is
- *   not new.
+ *   not new. `linesDelay` is how many milliseconds to wait before asking the
+ *   backend for the lines on the collection and the achievements, so that one
+ *   the user only passes by on the way to another is not asked about.
  */
 export function createRecognitionView({
   onFeedbackChange = () => {},
@@ -43,7 +48,19 @@ export function createRecognitionView({
   const lines = [initCollectionNote(view.collectionSlot), initAchievementNote(view.achievementSlot)];
   let shown = null;
 
-  const showLines = (recognition) => lines.forEach((line) => line.show(recognition));
+  let waitingLines;
+  const showLines = (recognition, delay = 0) => {
+    clearTimeout(waitingLines);
+
+    if (delay === 0) {
+      lines.forEach((line) => line.show(recognition));
+      return;
+    }
+
+    // Those of the recognition shown before do not wait with it.
+    lines.forEach((line) => line.hide());
+    waitingLines = setTimeout(() => showLines(recognition), delay);
+  };
 
   const isShowing = (recognitionId) => shown?.id === recognitionId;
 
@@ -65,6 +82,10 @@ export function createRecognitionView({
   // The image is shown cropped to the space it has, so it opens whole, as
   // large as the window allows.
   view.zoomButton.addEventListener("click", () => showImage(view.image.src, shown.animal));
+
+  for (const settled of ["load", "error"]) {
+    view.image.addEventListener(settled, () => view.image.classList.remove(LOADING_CLASS));
+  }
 
   view.deleteButton.addEventListener("click", async () => {
     if (deleting) {
@@ -91,14 +112,17 @@ export function createRecognitionView({
 
   return {
     element: view.root,
-    show: (recognition, options) => {
+    media: view.media,
+    show: (recognition, { animate, linesDelay } = {}) => {
+      const isAnother = !isShowing(recognition.id);
       shown = recognition;
-      render(view, recognition, { ...options, onFeedbackChange: onChange, onPlaceChange, onNoteChange });
-      showLines(recognition);
+      render(view, recognition, { animate, isAnother, onFeedbackChange: onChange, onPlaceChange, onNoteChange });
+      showLines(recognition, linesDelay);
     },
     isShowing,
     hide: () => {
       shown = null;
+      clearTimeout(waitingLines);
       view.video.pause();
       view.videoStatsSlot.replaceChildren();
       view.placeSlot.replaceChildren();
@@ -114,7 +138,7 @@ function build() {
   root.className = "recognition-view";
 
   root.innerHTML = `
-    <div class="recognition-view__media">
+    <div data-part="media" class="recognition-view__media">
       <!-- The button names the image, so the image itself stays silent. -->
       <button data-part="zoom" class="recognition-view__zoom" type="button" hidden>
         <img data-part="image" src="" alt="" />
@@ -184,6 +208,7 @@ function build() {
 
   return {
     root,
+    media: part("media"),
     zoomButton: part("zoom"),
     image: part("image"),
     video: part("video"),
@@ -206,7 +231,7 @@ function build() {
   };
 }
 
-function render(view, recognition, { animate, onFeedbackChange, onPlaceChange, onNoteChange }) {
+function render(view, recognition, { animate, isAnother, onFeedbackChange, onPlaceChange, onNoteChange }) {
   const isVideo = recognition.type === "video";
 
   // Hiding a video does not stop it, and it would still be heard.
@@ -214,6 +239,11 @@ function render(view, recognition, { animate, onFeedbackChange, onPlaceChange, o
   view.zoomButton.hidden = isVideo;
   view.video.hidden = !isVideo;
   (isVideo ? view.video : view.image).src = recognition.url;
+  // The browser shows the image before until this one arrives, which would be
+  // under the wrong name.
+  if (isAnother) {
+    view.image.classList.toggle(LOADING_CLASS, !isVideo && !view.image.complete);
+  }
 
   view.dateRecognized.textContent = formatDate(recognition.date);
   view.videoStatsSlot.replaceChildren();

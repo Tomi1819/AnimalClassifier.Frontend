@@ -48,6 +48,58 @@ const errorMessage = (view) => view.element.querySelector('[role="alert"]');
 const zoomButton = (view) => view.element.querySelector('[aria-label*="full size"]');
 
 describe("createRecognitionView", () => {
+  it("hides the image until it has loaded, as the one before would show under its name", () => {
+    vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(false);
+    const view = createRecognitionView();
+    const image = view.media.querySelector("img");
+
+    view.show(IMAGE, {});
+    expect(image.classList).toContain("is-loading");
+
+    image.dispatchEvent(new Event("load"));
+    expect(image.classList).not.toContain("is-loading");
+  });
+
+  // Such as the result card, drawn again once feedback is given.
+  it("does not blink when the recognition it shows is drawn again", () => {
+    vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(false);
+    const view = createRecognitionView();
+    const image = view.media.querySelector("img");
+    view.show(IMAGE, {});
+    image.dispatchEvent(new Event("load"));
+
+    view.show({ ...IMAGE, url: "/badger-again" }, {});
+
+    expect(image.classList).not.toContain("is-loading");
+  });
+
+  it("asks about the one the user stays on, not those they pass by", () => {
+    vi.useFakeTimers();
+    const view = createRecognitionView();
+
+    view.show(IMAGE, { linesDelay: 250 });
+    vi.advanceTimersByTime(100);
+    view.show(OTHER_IMAGE, { linesDelay: 250 });
+    expect(note.hide).toHaveBeenCalled();
+    vi.advanceTimersByTime(250);
+
+    const asked = note.show.mock.calls.map(([recognition]) => recognition);
+    expect(new Set(asked)).toEqual(new Set([OTHER_IMAGE]));
+    vi.useRealTimers();
+  });
+
+  it("asks about nothing once hidden", () => {
+    vi.useFakeTimers();
+    const view = createRecognitionView();
+    view.show(IMAGE, { linesDelay: 250 });
+
+    view.hide();
+    vi.advanceTimersByTime(250);
+
+    expect(note.show).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
   // A hidden video plays on, and would still be heard.
   it("stops the video when an image takes its place", () => {
     const view = createRecognitionView();

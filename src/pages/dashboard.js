@@ -16,6 +16,9 @@ import { pageAfterRemovingOne, renderPager } from "../shared/pager.js";
 // so an upload is only added to the top.
 let shownHistory = { page: 1, pageSize: Infinity, totalCount: 0 };
 
+// The recognitions on that page, in its order.
+let shownRecognitions = [];
+
 // The page last asked for, which may still be on its way. A deletion reloads
 // it, as reloading the one on screen would drop it.
 let requestedPage = 1;
@@ -94,16 +97,15 @@ async function showHistory(page, resultCard, pageNumber) {
 
   hideMessage(page.historyStatus);
 
-  const recognitions = result.items.map(fromRecognition);
-
+  shownRecognitions = result.items.map(fromRecognition);
   shownHistory = { page: result.page, pageSize: result.pageSize, totalCount: result.totalCount };
   page.historyList.replaceChildren(
-    ...recognitions.map((recognition) => createEntry(page, resultCard, recognition)),
+    ...shownRecognitions.map((recognition) => createEntry(page, resultCard, recognition)),
   );
   renderHistoryPager(page, resultCard);
   renderHistoryControls(page);
 
-  return recognitions;
+  return shownRecognitions;
 }
 
 // The newest entry tops the first page, pushing its last one onto the next.
@@ -113,6 +115,7 @@ function addRecognition(page, resultCard, recognition) {
 
   shownHistory.totalCount += 1;
   if (shownHistory.page === 1) {
+    shownRecognitions = [recognition, ...shownRecognitions].slice(0, shownHistory.pageSize);
     page.historyList.prepend(createEntry(page, resultCard, recognition));
     page.historyList.children[shownHistory.pageSize]?.remove();
   }
@@ -127,12 +130,13 @@ function renderHistoryPager(page, resultCard) {
 }
 
 // Choosing an entry shows it in full over the page, which is where the user
-// says whether the model was right about an older one. The result card keeps
-// the latest.
+// says whether the model was right about an older one, and can move on through
+// the whole history. The result card keeps the latest.
 function createEntry(page, resultCard, recognition) {
   return createHistoryCard(recognition, {
     onSelect: () =>
       showRecognition(recognition, {
+        list: listHistory(page, resultCard),
         onFeedbackChange: (changed) => showChange(page, resultCard, changed),
         onPlaceChange: (changed) => showChange(page, resultCard, changed),
         onNoteChange: (changed) => showChange(page, resultCard, changed),
@@ -140,6 +144,19 @@ function createEntry(page, resultCard, recognition) {
       }),
     onDelete: () => deleteEntry(page, resultCard, recognition),
   });
+}
+
+// The history as the dialog moves through it. Going past either end of the page
+// on screen turns it, so that the page is at the same place once it closes.
+function listHistory(page, resultCard) {
+  return {
+    ...shownHistory,
+    recognitions: shownRecognitions,
+    turnTo: async (pageNumber) => {
+      const recognitions = await showHistory(page, resultCard, pageNumber);
+      return recognitions.length > 0 ? listHistory(page, resultCard) : null;
+    },
+  };
 }
 
 // What the user said in the dialog, of the animal or of where they found it,
@@ -224,6 +241,7 @@ function initClearButton(page, resultCard) {
     startHistoryRequest();
     requestedPage = 1;
     shownHistory = { ...shownHistory, page: 1, totalCount: 0 };
+    shownRecognitions = [];
     page.historyList.replaceChildren();
     renderHistoryPager(page, resultCard);
     renderHistoryControls(page);
