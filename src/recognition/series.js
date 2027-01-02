@@ -4,7 +4,8 @@
  *
  * It keeps the list as it was given, so what changes on the page meanwhile,
  * such as one leaving the feedback list once its feedback is withdrawn, does
- * not lose the user's place.
+ * not lose the user's place. Turning the page allows for what has moved from
+ * one page to another since.
  *
  * @param recognition the one to start from.
  * @param list `{ recognitions }` in the page's own order, which holds it. For a
@@ -22,19 +23,30 @@ export function createSeries(recognition, list) {
   const position = () => (current.page - 1) * current.pageSize + indexIn(current) + 1;
   const beside = (step) => current.recognitions[indexIn(current) + step];
 
-  // The one shown may be on the page turned to as well, when an upload has
-  // pushed it there, and is then passed over rather than shown twice.
   const turn = async (step) => {
     const turned = await current.turnTo(current.page + step);
     if (!turned) {
       return null;
     }
 
+    // By how many the list has shrunk since, going on, or grown, going back.
+    // That many of the page turned to have moved onto the one just left.
+    const moved = (current.totalCount - turned.totalCount) * step;
     const index = indexIn(turned);
-    const next =
-      step > 0
-        ? turned.recognitions[index + 1]
-        : turned.recognitions[(index === -1 ? turned.recognitions.length : index) - 1];
+
+    if (moved > 0 && index === -1) {
+      const left = await current.turnTo(current.page);
+      return settleOn(left, step > 0 ? current.pageSize - moved : moved - 1);
+    }
+
+    // The one shown may have moved onto the page turned to, and is then passed
+    // over rather than shown twice.
+    const from = index === -1 && step < 0 ? turned.recognitions.length : index;
+    return settleOn(turned, from + step);
+  };
+
+  const settleOn = (turned, index) => {
+    const next = turned?.recognitions[index];
 
     if (next) {
       current = withPages(turned);

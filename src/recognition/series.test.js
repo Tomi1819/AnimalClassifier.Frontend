@@ -57,6 +57,27 @@ describe("createSeries", () => {
     expect([series.position, series.total]).toEqual([4, 5]);
   });
 
+  // Withdrawing feedback takes it out of its list, and what follows moves up.
+  it("does not pass over one that moved up onto the page before", async () => {
+    const pages = { 1: [A, C], 2: [D] };
+    const turnTo = vi.fn(async (page) => ({ recognitions: pages[page], page, pageSize: 2, totalCount: 3, turnTo }));
+    const series = createSeries(B, firstPage(turnTo));
+
+    expect(await series.move(1)).toBe(C);
+    expect([series.position, series.total]).toEqual([2, 3]);
+    expect(await series.move(1)).toBe(D);
+  });
+
+  // An upload that finishes meanwhile pushes the last of a page onto the next.
+  it("does not pass over one that moved down onto the page after", async () => {
+    const pages = { 1: [E, A], 2: [B, C], 3: [D] };
+    const turnTo = vi.fn(async (page) => ({ recognitions: pages[page], page, pageSize: 2, totalCount: 5, turnTo }));
+    const series = createSeries(C, secondPage(turnTo));
+
+    expect(await series.move(-1)).toBe(B);
+    expect(await series.move(-1)).toBe(A);
+  });
+
   it("stays where it is when the page cannot be turned, and can try again", async () => {
     const turnTo = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(secondPage());
     const series = createSeries(B, firstPage(turnTo));
